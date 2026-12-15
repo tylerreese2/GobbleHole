@@ -41,6 +41,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #skins button canvas{position:static;width:100%;height:100%}
 #skins button.on{background:#fff;box-shadow:0 0 0 4px #ff5fa2;transform:scale(1.12)}
 #play{width:clamp(120px,min(34vw,30vh),240px)}
+#tiers{display:flex;gap:10px}#tiers button{height:40px;padding:0 16px;border-radius:20px;font-size:20px;font-weight:700;background:rgba(255,255,255,.6);color:#2a1b4d;box-shadow:0 4px 0 rgba(0,0,0,.15)}#tiers button.on{background:#fff;box-shadow:0 0 0 3px #ff5fa2,0 4px 0 rgba(0,0,0,.15)}
 #levels{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:720px}
 #levels button{width:clamp(40px,7vh,52px);height:clamp(40px,7vh,52px);border-radius:50%;font-size:20px;font-weight:700;color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.18);transition:transform .12s}
 #levels button.lock{opacity:.3}
@@ -53,6 +54,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
   <button class="rb hold" id="gear" aria-label="Grown-up settings: press and hold">⚙️</button>
   <h1>Gobble Hole!</h1>
   <button id="play" class="w" aria-label="Play"><b id="playIcon">🦖</b><span id="playLbl">Level 1</span></button>
+  <div id="tiers" class="hide"></div>
   <div id="levels" aria-label="Levels"></div>
   <div id="skins" aria-label="Pick your hole"></div>
   <small>Grown-ups: press and hold 🏠 to leave a game, or ⚙️ for settings.</small>
@@ -140,6 +142,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
   <h2>Grown-up settings</h2>
   <div class="row2"><span>Play-time limit</span><div class="step"><button id="limDown" aria-label="Less time">−</button><span id="limVal">Off</span><button id="limUp" aria-label="More time">+</button></div></div>
   <div class="row2"><span>Played so far: <b id="usedVal">0 min</b></span><button id="resetT">Reset clock</button></div>
+  <div class="row2"><span>Levels and stickers</span><button id="resetAll">Start over</button></div>
   <small>When time is up, a "Time for a break" screen appears. Press and hold 🔓 for 2 seconds to let him keep playing (that restarts the clock). The clock also restarts after an hour away from the game.</small>
   <button id="pClose">Done</button>
 </div></div>
@@ -255,7 +258,23 @@ const LEVELS=[
   {w:'city',v:0,W:2400,boss:230,pace:1,bots:4},
   {w:'truck',v:0,W:2400,boss:220,pace:1.05,bots:4}
 ];
-function levelDef(n){const L=LEVELS[(n-1)%LEVELS.length],cyc=Math.floor((n-1)/LEVELS.length);return{...L,v:(L.v+cyc)%2}}
+// tier 2 (levels 13-24): new mix of worlds, looks and speeds, with its own sticker book
+const LEVELS2=[
+  {w:'space',v:1,W:2400,boss:210,pace:1,bots:4},
+  {w:'city',v:1,W:2400,boss:200,pace:1.15,bots:4},
+  {w:'dino',v:1,W:1800,boss:160,pace:1.25,bots:3},
+  {w:'truck',v:1,W:2400,boss:220,pace:1,bots:4},
+  {w:'space',v:0,W:1800,boss:160,pace:1.25,bots:3},
+  {w:'dino',v:0,W:2800,boss:240,pace:.9,bots:5},
+  {w:'city',v:0,W:2400,boss:210,pace:1.05,bots:5},
+  {w:'truck',v:0,W:1800,boss:160,pace:1.25,bots:3},
+  {w:'dino',v:1,W:2400,boss:220,pace:1,bots:4},
+  {w:'space',v:1,W:2800,boss:240,pace:.9,bots:5},
+  {w:'truck',v:1,W:2000,boss:180,pace:1.15,bots:4},
+  {w:'city',v:1,W:3200,boss:250,pace:.9,bots:5}
+];
+const tierOf=n=>Math.floor((n-1)/12)+1;
+function levelDef(n){const tr=tierOf(n)-1,L=(tr%2?LEVELS2:LEVELS)[(n-1)%12],cyc=Math.floor(tr/2);return{...L,v:(L.v+cyc)%2}}
 function buildWorld(L){const base=WORLDS[L.w],w={...base,...DECOR[L.w]};if(L.v){const V=VARIANTS[L.w];Object.assign(w,V);if(V.t0)w.tiers=[V.t0,...base.tiers.slice(1)]}return w}
 const PRIZES=['🏆','🎁','🍭','🎈','👑','🍦','🧸','🍩','🌈','🦄'];
 // each hole has its own rim, inside colors and pattern
@@ -279,7 +298,14 @@ const PAGES=[
   {t:'🐶 Animal Friends',bg:'#e3fbdc',s:['🐶','🐱','🐼','🦁','🐸','🐵','🐧','🦄']},
   {t:'🐠 Under the Sea',bg:'#d6f3ff',s:['🐠','🐙','🐳','🦀','🐬','🦈','🐢','🐚']},
   {t:'🚒 Go Go Go',bg:'#fff1cf',s:['🚒','🚀','🚁','🚜','🚓','🏎️','🚤','🚌']},
-  {t:'🌈 Sky and Stars',bg:'#ece2ff',s:['🌈','⭐','🌙','☀️','☁️','🪐','⚡','❄️']}
+  {t:'🌈 Sky and Stars',bg:'#ece2ff',s:['🌈','⭐','🌙','☀️','☁️','🪐','⚡','❄️']},
+  // book 2
+  {t:'🦕 Dino Pals',bg:'#e2f7d6',s:['🦕','🦖','🐊','🐢','🦎','🐉','🥚','🌋'],b2:1},
+  {t:'🦋 Bugs and Blooms',bg:'#fde6f3',s:['🐝','🦋','🐞','🐛','🐌','🌻','🌷','🍄'],b2:1},
+  {t:'🐮 Farm Friends',bg:'#fff3d9',s:['🐮','🐷','🐔','🐴','🐑','🐰','🦆','🚜'],b2:1},
+  {t:'🍎 Fruit Basket',bg:'#ffe5dc',s:['🍎','🍌','🍇','🍒','🍍','🥝','🍑','🍋'],b2:1},
+  {t:'🎸 Music Party',bg:'#e3e9ff',s:['🎸','🥁','🎺','🎹','🎷','🎻','🎤','🎵'],b2:1},
+  {t:'🏖️ Beach Day',bg:'#d9f5ff',s:['🏖️','🌊','🐚','🦀','⛱️','🏄','🍦','☀️'],b2:1}
 ];
 const TOTAL=PAGES.length*8;
 // where the 8 stickers sit on a page: x, y, size (share of page width), tilt
@@ -499,7 +525,7 @@ function startLevel(n){
   $('menu').classList.add('hide');$('win').classList.add('hide');$('hud').classList.remove('hide');$('snd').classList.remove('hide');$('mus').classList.remove('hide');
   state='play';musicOff();setMusic(L,n);musicOn();showLevel(n);
 }
-function showLevel(n){const el=$('lvl');el.textContent=WICON[wkey]+' Level '+n;el.classList.remove('go');void el.offsetWidth;el.classList.add('go');setTimeout(()=>say('Level '+n),350)}
+function showLevel(n){if(n>1&&n%12===1)setTimeout(()=>{pop('📗');say('New levels and a new sticker book!')},2600);const el=$('lvl');el.textContent=WICON[wkey]+' Level '+n;el.classList.remove('go');void el.offsetWidth;el.classList.add('go');setTimeout(()=>say('Level '+n),350)}
 function goMenu(){if(bookOpen)closeBook();renderMenu();state='menu';musicOff();$('menu').classList.remove('hide');$('hud').classList.add('hide');$('snd').classList.add('hide');$('mus').classList.add('hide');$('win').classList.add('hide');$('break').classList.add('hide')}
 
 function pop(e){const p=$('pop');p.textContent=e;p.classList.remove('go');void p.offsetWidth;p.classList.add('go')}
@@ -819,10 +845,14 @@ $('next').addEventListener('click',()=>startLevel(level+1));
 $('again').addEventListener('click',()=>startLevel(level));
 $('home2').addEventListener('click',goMenu);
 // level picker on the start screen
+let menuTier=0;
 function renderMenu(){
   const L=levelDef(unlockedLv);$('play').style.background=WCOL[L.w];$('playIcon').textContent=WICON[L.w];$('playLbl').textContent='Level '+unlockedLv;
+  const maxT=tierOf(unlockedLv);if(!menuTier||menuTier>maxT)menuTier=maxT;
+  const tb=$('tiers');tb.classList.toggle('hide',maxT<2);tb.textContent='';
+  for(let t=1;t<=maxT;t++){const b=document.createElement('button');b.textContent='⭐'.repeat(Math.min(t,3))+(t>3?t:'');b.setAttribute('aria-label','Tier '+t);if(t===menuTier)b.classList.add('on');b.addEventListener('click',()=>{menuTier=t;renderMenu()});tb.appendChild(b)}
   const box=$('levels');box.textContent='';
-  for(let i=1;i<=Math.max(LEVELS.length,unlockedLv);i++){const b=document.createElement('button'),d=levelDef(i);
+  for(let i=(menuTier-1)*12+1;i<=menuTier*12;i++){const b=document.createElement('button'),d=levelDef(i);
     b.textContent=i;b.style.background=WCOL[d.w];b.setAttribute('aria-label','Level '+i);
     if(i>unlockedLv){b.classList.add('lock');b.disabled=true}else b.addEventListener('click',()=>startLevel(i));
     if(i===unlockedLv)b.classList.add('cur');box.appendChild(b)}
@@ -833,7 +863,7 @@ const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function pageDims(){const pw=Math.min(innerWidth*.9,innerHeight*.8*4/3);return[pw,pw*.75]}
 function renderPage(n){
   const P=PAGES[n],pg=$('page'),[pw,ph]=pageDims();pg.style.width=pw+'px';pg.style.height=ph+'px';pg.style.background=P.bg;
-  let h='<div class="ttl" style="font-size:'+pw*.055+'px">'+esc(P.t)+'</div>';
+  let h='<div class="ttl" style="font-size:'+pw*.055+'px">'+(P.b2?'📗 ':'')+esc(P.t)+'</div>';
   LAYOUT.forEach((L,k)=>{const i=n*8+k,x=n%2?1-L[0]:L[0],sz=L[2]*pw;
     h+='<div class="slot'+(i<placed?'':' empty')+'" id="sl'+k+'" style="left:'+x*100+'%;top:'+L[1]*100+'%;width:'+sz+'px;height:'+sz+'px;--r:'+L[3]+'deg"><span class="e" style="font-size:'+sz*.78+'px">'+esc(P.s[k])+'</span></div>'});
   pg.innerHTML=h;
@@ -940,6 +970,11 @@ holdBtn($('unlock'),2000,endBreak);
 $('limDown').addEventListener('click',()=>{limitMin=Math.max(0,limitMin-5);warned=false;saveTime();renderParent()});
 $('limUp').addEventListener('click',()=>{limitMin=Math.min(120,limitMin+5);warned=false;saveTime();renderParent()});
 $('resetT').addEventListener('click',()=>{used=0;warned=false;saveTime();renderParent()});
+let resetArm=0;
+$('resetAll').addEventListener('click',()=>{const b=$('resetAll');
+  if(Date.now()-resetArm>4000){resetArm=Date.now();b.textContent='Tap again to erase';setTimeout(()=>{if(Date.now()-resetArm>=3900)b.textContent='Start over'},4000);return}
+  resetArm=0;earned=placed=0;unlockedLv=1;menuTier=1;saveStickers();try{localStorage.setItem('gh-level','1')}catch(e){}
+  b.textContent='Done! Back to level 1';renderMenu();setTimeout(()=>b.textContent='Start over',2500)});
 $('pClose').addEventListener('click',()=>$('parent').classList.add('hide'));
 document.addEventListener('visibilitychange',()=>{if(document.hidden)musicOff();else if(state==='play'){audio();musicOn()}});
 }
