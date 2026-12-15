@@ -68,6 +68,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #fill{height:100%;width:0;border-radius:8px;background:linear-gradient(90deg,#ff5fa2,#ffcf3f,#3ddc84,#4fc3ff);transition:width .3s}
 #prizes{flex:none;min-width:54px;height:54px;padding:0 12px;border-radius:27px;background:rgba(255,255,255,.9);box-shadow:0 4px 0 rgba(0,0,0,.2);display:grid;place-items:center;font-size:26px;white-space:nowrap}
 #prizes{cursor:pointer}
+#prizes span{display:inline-block;margin:0 2px}#prizes .todo{filter:brightness(0);opacity:.2}#prizes .got{animation:got .7s ease-out}
 #prizes:empty::before{content:"⭐";opacity:.35}
 #snd,#mus{position:fixed;left:calc(env(safe-area-inset-left) + 12px);bottom:calc(env(safe-area-inset-bottom) + 12px);width:46px;height:46px;font-size:22px;opacity:.85}
 #mus{left:calc(env(safe-area-inset-left) + 66px)}
@@ -170,7 +171,10 @@ let BOSS_R=230, PACE=1, NB=6, TARGET=0;
 // growth is generous while small and gets stingier as the hole gets big
 const KS=0.11, KE=0.0056;
 const prog=r=>Math.min(1,Math.max(0,(r-START_R)/(BOSS_R*EAT-START_R)));
-const growK=r=>{const p=prog(r);return (KS+(KE-KS)*Math.sqrt(p))*PACE};
+// growth is set per level from how much food the map starts with, so eating about half of it gets you to the final item;
+// it is generous while small and gets stingier as the hole gets big
+let KBASE=.05,FRAC=.67;
+const growK=r=>{const p=prog(r);return KBASE*(1.5-Math.sqrt(p))*PACE**.5};
 const WORLDS={
   space:{bg:'#2a1b6b',out:'#170e40',edge:'#ff6fd8',boss:'🌞',icon:'⭐',
     tiers:[['⭐','💫','🌟'],['☄️','👽','🌙'],['🚀','🛰️','🛸'],['👨‍🚀','👾','🛸'],['🌕','🌑','🌖'],['🌍','🌏','🌎'],['🪐']]},
@@ -241,7 +245,7 @@ const LEVELS=[
   {w:'dino',v:0,W:2000,boss:170,pace:1.1,bots:3},
   {w:'space',v:0,W:2400,boss:200,pace:1.05,bots:4},
   {w:'truck',v:0,W:1800,boss:160,pace:1.25,bots:3},
-  {w:'city',v:0,W:3200,boss:270,pace:.85,bots:5},
+  {w:'city',v:0,W:3200,boss:250,pace:.9,bots:5},
   {w:'dino',v:1,W:2400,boss:220,pace:1,bots:4},
   {w:'space',v:1,W:1800,boss:160,pace:1.25,bots:3},
   {w:'truck',v:1,W:2800,boss:260,pace:.85,bots:5},
@@ -457,7 +461,7 @@ function makeBot(i,r){
   return{x,y,r,tr:r,color:BOT_COLORS[i],bot:true,look:0,sw:rnd(0,6),tx:x,ty:y,think:0,dead:0,eat:null,id:i};
 }
 
-let level=1,unlockedLv=1,lastFill=-1;
+let level=1,unlockedLv=1,lastFill=-1,respawnT=0,SMALL_TARGET=0,stickerItems=[];
 try{unlockedLv=Math.max(1,+localStorage.getItem('gh-level')||1)}catch(e){}
 function startLevel(n){
   if(limitHit()){takeBreak();return}
@@ -472,6 +476,13 @@ function startLevel(n){
   if(!world.city)genZones();else{zones=[];paths=[]}
   const bm=BOSS_R+100,minD=Math.min(750,W*.3);let bx,by,tries=0;do{bx=rnd(bm,W-bm);by=rnd(bm,W-bm);if(world.city){bx=Math.min(NB-1,Math.max(0,Math.round((bx-200)/B)))*B+200;by=Math.min(NB-1,Math.max(0,Math.round((by-200)/B)))*B+200}}while((Math.hypot(bx-W/2,by-W/2)<minD||zones.some(z=>ZK(z).water&&Math.hypot(z.x-bx,z.y-by)<z.r+BOSS_R*.6))&&++tries<300);
   boss={x:bx,y:by,r:BOSS_R,e:world.boss,t:7,wob:0,fall:null,boss:true};items.push(boss);
+  SMALL_TARGET=Math.round((COUNTS[0]+COUNTS[1]+COUNTS[2])*sc*.6);respawnT=0;
+  // up to 3 glowing stickers to find: a small one near the start, a medium one, and a bigger one further out
+  stickerItems=[];
+  for(let i=0;i<3&&earned+i<TOTAL;i++){const it={x:-1,y:-1,r:[22,42,66][i],e:stickerAt(earned+i),t:i,wob:0,fall:null,st:true,ph:i*2.1,got:false},d0=[380,720,1050][i]*Math.min(1,W/2400);
+    for(let k=0;k<60&&it.x<0;k++){const a=rnd(0,7),dd=d0*rnd(.85,1.25),x=W/2+Math.cos(a)*dd,y=W/2+Math.sin(a)*dd;if(fits(x,y,it.r*1.7))[it.x,it.y]=[x,y]}
+    if(it.x<0){it.x=W/2+d0*.7;it.y=W/2}
+    items.push(it);stickerItems.push(it)}
   for(let t=COUNTS.length-1;t>=0;t--){const n=Math.round(COUNTS[t]*sc);TARGET+=n;
     for(let i=0;i<n;i++){const it=makeItem(t,rnd(60,W-60),rnd(60,W-60));
       if(t>=2&&!it.trk&&Math.hypot(it.x-W/2,it.y-W/2)<260&&world.city)continue;
@@ -480,6 +491,7 @@ function startLevel(n){
   for(let i=0;i<45;i++){const it=makeItem(i%3?0:1,W/2,W/2);
     if(world.city){if(it.road){it.road.line=NB/2-1+(Math.random()*3|0);it.road.along=W/2+rnd(-600,600);roadPos(it)}items.push(it);continue}
     for(let k=0;k<10;k++){const a=rnd(0,7),dd=rnd(140,650),x=W/2+Math.cos(a)*dd,y=W/2+Math.sin(a)*dd;if(fits(x,y,it.r)){it.x=x;it.y=y;it.home=zones[0];items.push(it);break}}}
+  {let mass=0;for(const it of items)if(!it.boss)mass+=it.r*it.r;KBASE=((BOSS_R*EAT)**2-START_R**2)/(FRAC*mass)}
   tierReached=R.filter((_,t)=>need(t)<START_R).length;
   cam={x:player.x,y:player.y,s:targetScale(START_R)};
   $('b0').textContent=world.icon;$('b1').textContent=world.boss==='MT'?'🛻':world.boss;
@@ -491,7 +503,12 @@ function showLevel(n){const el=$('lvl');el.textContent=WICON[wkey]+' Level '+n;e
 function goMenu(){if(bookOpen)closeBook();renderMenu();state='menu';musicOff();$('menu').classList.remove('hide');$('hud').classList.add('hide');$('snd').classList.add('hide');$('mus').classList.add('hide');$('win').classList.add('hide');$('break').classList.add('hide')}
 
 function pop(e){const p=$('pop');p.textContent=e;p.classList.remove('go');void p.offsetWidth;p.classList.add('go')}
-function renderPrizes(){const n=prizes.length;$('prizes').textContent=n?prizes.slice(-4).join('')+(n>4?' +'+(n-4):''):''}
+function renderPrizes(){$('prizes').innerHTML=stickerItems.slice().sort((a,b)=>a.r-b.r).map(s=>'<span class="'+(s.got?'got':'todo')+'">'+s.e+'</span>').join('')}
+function gotSticker(it){
+  const e=earnSticker();if(!e)return;it.got=true;it.e=e;
+  stickerItems.filter(s=>!s.got).sort((a,b)=>a.r-b.r).forEach((s,i)=>s.e=stickerAt(earned+i)); // the next ones stay in book order
+  renderPrizes();pop(e);const[sx,sy]=toScreen(it.x,it.y);burst(sx,sy,90);prizeSnd();say('You found a sticker!');
+}
 function burst(x,y,n,spd=1){
   const cols=['#ff5fa2','#ffcf3f','#3ddc84','#4fc3ff','#b46bff','#ff7a1a','#fff'];
   for(let i=0;i<n;i++){const a=rnd(0,Math.PI*2),v=rnd(150,650)*spd;
@@ -501,8 +518,7 @@ const toScreen=(x,y)=>[(x-cam.x)*cam.s+cw/2,(y-cam.y)*cam.s+ch/2];
 
 /* ---------- spawning ---------- */
 function spawnOne(){
-  const w=R.map((_,t)=>{const top=tierReached-1;if(t===top||t===top-1)return 3;if(t===tierReached)return 2.2;if(t<top)return .5;return .6});
-  let sum=w.reduce((a,b)=>a+b),p=Math.random()*sum,t=0;while(p>w[t]){p-=w[t];t++}
+  const t=pick([0,0,1,1,1,2,2]); // only small snacks come back
   const v=view();
   if(!world.city){const it=makeItem(t,0,0);if(placeItem(it,v))items.push(it);return}
   let it,tries=0;
@@ -532,7 +548,7 @@ function update(dt){
     const scared=close&&player.r>b.r*EAT_HOLE;
     if(b.think<=0||scared){b.think=rnd(.4,.9);
       if(scared){const d=dist(b,player)||1;b.tx=b.x+(b.x-player.x)/d*400;b.ty=b.y+(b.y-player.y)/d*400}
-      else{let best=null,bd=650;for(const it of items){if(it.fall||it.boss||it.r*EAT>=b.r)continue;const d=dist(it,b);if(d<bd){bd=d;best=it}}
+      else{let best=null,bd=650;for(const it of items){if(it.fall||it.boss||it.st||it.r*EAT>=b.r)continue;const d=dist(it,b);if(d<bd){bd=d;best=it}}
         if(best){b.tx=best.x;b.ty=best.y}else if(Math.hypot(b.tx-b.x,b.ty-b.y)<20){b.tx=rnd(100,W-100);b.ty=rnd(100,W-100)}}
     }
     moveToward(b,b.tx,b.ty,speedFor(b.r)*(scared?.6+.25*prog(player.r):.55),dt);
@@ -544,10 +560,10 @@ function update(dt){
     if(it.fall){it.fall.t+=dt;continue}
     it.wob*=Math.pow(.004,dt);
     for(const h of holes){
-      if(h.r<=0||h.eat||h.dead>0)continue;if(h.bot&&it.boss)continue;
+      if(h.r<=0||h.eat||h.dead>0)continue;if(h.bot&&(it.boss||it.st))continue;
       const d=Math.hypot(it.x-h.x,it.y-h.y);
       if(it.r*EAT<h.r){
-        if(d<h.r*.9){it.fall={h,t:0,x0:it.x,y0:it.y,spin:rnd(-1.5,1.5)};h.tr=Math.sqrt(h.tr*h.tr+(h.bot?BOT_K:growK(h.r))*it.r*it.r);if(!h.bot)gulp(it.r);break}
+        if(d<h.r*.9){it.fall={h,t:0,x0:it.x,y0:it.y,spin:rnd(-1.5,1.5)};h.tr=Math.sqrt(h.tr*h.tr+(h.bot?BOT_K:growK(h.r))*it.r*it.r);if(!h.bot){gulp(it.r);if(it.st)gotSticker(it)}break}
       }else if(!h.bot&&d<h.r+it.r*.55){if(it.wob<.3)bump();it.wob=1}
     }
   }
@@ -557,12 +573,12 @@ function update(dt){
   if(!won)for(const b of holes){if(!b.bot||b.eat||b.dead>0)continue;
     if(player.r>b.r*EAT_HOLE&&dist(b,player)<player.r*.85){
       b.eat={t:0,x0:b.x,y0:b.y,r0:b.r};player.tr=Math.sqrt(player.tr*player.tr+2.5*growK(player.r)*b.r*b.r);
-      const pr=earnSticker()||PRIZES[Math.random()*PRIZES.length|0];prizes.push(pr);renderPrizes();pop(pr);
+      const pr=PRIZES[Math.random()*PRIZES.length|0];pop(pr);
       const [sx,sy]=toScreen(b.x,b.y);burst(sx,sy,90);prizeSnd();say(CHEERS[Math.random()*CHEERS.length|0]);
     }}
   // respawn
-  let live=items.length-(won?0:1);
-  for(let n=0;n<3&&live<TARGET;n++,live++)spawnOne();
+  if((respawnT-=dt)<=0){respawnT=.4;let small=0;for(const it of items)if(it.t<=2&&!it.st&&!it.boss&&!it.fall)small++;
+    for(let n=0;n<Math.min(4,SMALL_TARGET-small);n++)spawnOne()}
   // milestones
   while(tierReached<R.length&&player.r>need(tierReached)){tierReached++;const l=world.tiers[tierReached-1];pop(l[0]==='MT'?'🛻':l[0]);levelUp();burst(cw/2,ch*.25,40,.7)}
   if(!boss.ready&&player.r>BOSS_R*EAT){boss.ready=true;pop('➡️'+($('b1').textContent));levelUp();say('Now go get the big one!')}
@@ -578,7 +594,6 @@ function win(){
   won=true;fanfare();say('You did it! Hooray!');
   unlockedLv=Math.max(unlockedLv,level+1);try{localStorage.setItem('gh-level',unlockedLv)}catch(e){}
   for(let i=0;i<5;i++)setTimeout(()=>{burst(rnd(cw*.2,cw*.8),rnd(ch*.2,ch*.5),70)},i*250);
-  earnSticker(); // one sticker for finishing the level
   setTimeout(()=>{if(state!=='play')return;if(placed<earned)openBook(()=>{$('book').classList.add('hide');$('win').classList.remove('hide')});else $('win').classList.remove('hide')},1500);
 }
 
@@ -690,6 +705,7 @@ function drawItem(it,v){
   if(it.fall){const e=Math.min(1,it.fall.t/.35)**2;x=it.fall.x0+(it.fall.h.x-it.fall.x0)*e;y=it.fall.y0+(it.fall.h.y-it.fall.y0)*e;sc=1-e*.95;rot=e*4}
   const r=it.r*sc;if(x+r<v.l||x-r>v.r||y+r<v.t||y-r>v.b)return;
   if(it.boss&&it.ready&&!it.fall){ctx.strokeStyle='rgba(255,240,120,'+(.5+.4*Math.sin(time*6))+')';ctx.lineWidth=18;ctx.beginPath();ctx.arc(x,y,r*1.2+8*Math.sin(time*6),0,7);ctx.stroke()}
+  if(it.st&&!it.fall)y+=Math.sin(time*3+it.ph)*r*.08;
   if(it.wob>.02)rot+=Math.sin(time*16)*.06*it.wob;
   let flip=false;const m=it.mv;
   if(m&&!it.fall){
@@ -723,6 +739,15 @@ function drawArrow(){
   const s=Math.max(26,player.r*.28);ctx.fillStyle='#fff';ctx.strokeStyle='#ff5fa2';ctx.lineWidth=s*.18;ctx.lineJoin='round';
   ctx.beginPath();ctx.moveTo(s,0);ctx.lineTo(-s*.6,-s*.75);ctx.lineTo(-s*.6,s*.75);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore();
 }
+function drawStickerArrow(v){
+  if(won)return;let best=null,bd=1e9;
+  for(const s of stickerItems){if(s.got||s.fall||!(s.r*EAT<player.r))continue;if(s.x>v.l&&s.x<v.r&&s.y>v.t&&s.y<v.b)return;const d=dist(s,player);if(d<bd){bd=d;best=s}}
+  if(!best)return;
+  const a=Math.atan2(best.y-player.y,best.x-player.x),r=player.r*1.55+Math.sin(time*7)*6,z=Math.max(24,player.r*.28);
+  ctx.save();ctx.translate(player.x+Math.cos(a)*r,player.y+Math.sin(a)*r);ctx.rotate(a);
+  ctx.fillStyle='hsl('+((time*120)%360)+',100%,62%)';ctx.strokeStyle='#fff';ctx.lineWidth=z*.22;ctx.lineJoin='round';
+  ctx.beginPath();ctx.moveTo(z,0);ctx.lineTo(-z*.6,-z*.72);ctx.lineTo(-z*.6,z*.72);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore();
+}
 function drawBotArrow(v){ // points to the nearest computer player he can eat, when none is on screen
   if(won)return;let best=null,bd=1e9;
   for(const b of holes){if(!b.bot||b.eat||b.dead>0||!(player.r>b.r*EAT_HOLE))continue;
@@ -745,9 +770,18 @@ function draw(){
   ctx.fillStyle='rgba(0,0,0,.14)';ctx.beginPath();
   for(const it of items){if(it.fall)continue;const r=it.r;if(it.x+r<v.l||it.x-r>v.r||it.y+r<v.t||it.y-r>v.b)continue;ctx.moveTo(it.x+r*.8,it.y+r*.85);ctx.ellipse(it.x,it.y+r*.85,r*.8,r*.25,0,0,7)}
   ctx.fill();
-  for(const it of items)if(!it.fall)drawItem(it,v);
+  for(const s of stickerItems){if(s.fall||s.got||s.x+s.r*3+20<v.l||s.x-s.r*3-20>v.r||s.y+s.r*3+20<v.t||s.y-s.r*3-20>v.b)continue;
+    const r=s.r,pu=.5+.5*Math.sin(time*5+s.ph),R3=r*2.7+18,g=ctx.createRadialGradient(s.x,s.y,r*.5,s.x,s.y,R3);
+    g.addColorStop(0,'hsla('+((time*90+s.ph*60)%360)+',100%,66%,'+(.75+.25*pu)+')');g.addColorStop(.55,'hsla('+((time*90+s.ph*60+60)%360)+',100%,70%,'+(.3+.25*pu)+')');g.addColorStop(1,'hsla(0,0%,100%,0)');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(s.x,s.y,R3,0,7);ctx.fill();
+    const by=s.y+Math.sin(time*3+s.ph)*r*.08;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(s.x,by,r*1.2,0,7);ctx.fill()}
+  for(const it of items)if(!it.fall&&!it.st)drawItem(it,v);
+  for(const s of stickerItems)if(!s.fall&&!s.got)drawItem(s,v); // stickers always on top
+  for(const s of stickerItems){if(s.fall||s.got)continue; // twinkling sparkles circling each sticker
+    for(let k=0;k<4;k++){const a=time*1.6+k*1.571+s.ph,rr=s.r*(1.6+.15*Math.sin(time*4+k))+8,x=s.x+Math.cos(a)*rr,y=s.y+Math.sin(a)*rr,z=Math.max(7,s.r*(.24+.1*Math.sin(time*7+k*2)));
+      ctx.fillStyle=k%2?'#fff':'#ffe14d';ctx.beginPath();ctx.moveTo(x,y-z);ctx.lineTo(x+z*.28,y-z*.28);ctx.lineTo(x+z,y);ctx.lineTo(x+z*.28,y+z*.28);ctx.lineTo(x,y+z);ctx.lineTo(x-z*.28,y+z*.28);ctx.lineTo(x-z,y);ctx.lineTo(x-z*.28,y-z*.28);ctx.closePath();ctx.fill()}}
   for(const it of items)if(it.fall)drawFall(it,v);
-  drawArrow();drawBotArrow(v);
+  drawArrow();drawBotArrow(v);drawStickerArrow(v);
   ctx.setTransform(dpr,0,0,dpr,0,0);
   for(const p of parts){const c=Math.cos(p.rot)*dpr,sn=Math.sin(p.rot)*dpr;ctx.setTransform(c,sn,-sn,c,p.x*dpr,p.y*dpr);ctx.globalAlpha=Math.min(1,p.life*2);ctx.fillStyle=p.c;ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h)}
   ctx.globalAlpha=1;ctx.setTransform(dpr,0,0,dpr,0,0);
