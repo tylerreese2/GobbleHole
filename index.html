@@ -151,6 +151,8 @@ WORLDS.dino.movers={'🦎':{p:.9,s:45,face:'flip',wiggle:1},'🐞':{p:.8,s:30,wi
 WORLDS.truck.movers={'🛴':CAR,'🚲':CAR,'🏍️':{...CAR,s:85},'🚗':CAR,'🚕':CAR,'🚙':CAR,'🛻':CAR,'🚓':{...CAR,s:80},'🚑':{...CAR,s:80},'🚒':CAR,
   '🚌':{...CAR,s:45},'🚚':{...CAR,s:45},'🚜':{...CAR,s:30,hop:6},'🚛':{...CAR,s:40},'MT':{...CAR,s:50,hop:6},'🛞':{p:.4,s:40,spin:3}};
 const BOT_COLORS=['#ff5fa2','#3ddc84','#ff9a1f','#4fc3ff','#b46bff'];
+const BOT_SKINS=[{rim:'#ff5fa2',mid:'#8a1650',pat:'dots',pc:'#fff'},{rim:'#3ddc84',mid:'#11603a',pat:'spots',pc:'#c8ffd9'},
+  {rim:'#ff9a1f',mid:'#8a4300',pat:'stripes',pc:'#7a3300'},{rim:'#4fc3ff',mid:'#0b4f86',pat:'bubbles',pc:'rgba(255,255,255,.75)'},{rim:'#b46bff',mid:'#4b2382',pat:'stars',pc:'#fff'}];
 /* ---------- levels ---------- */
 const DECOR={space:{},dino:{d1:'#6cc03f'},truck:{d1:'#d99a52',pud:'#8fd0f0',trk:'rgba(120,70,30,.25)'},city:{d1:'#93d066'}};
 const VARIANTS={ // second look for each world
@@ -179,11 +181,18 @@ const LEVELS=[
 function levelDef(n){const L=LEVELS[(n-1)%LEVELS.length],cyc=Math.floor((n-1)/LEVELS.length);return{...L,v:(L.v+cyc)%2}}
 function buildWorld(L){const base=WORLDS[L.w],w={...base,...DECOR[L.w]};if(L.v){const V=VARIANTS[L.w];Object.assign(w,V);if(V.t0)w.tiers=[V.t0,...base.tiers.slice(1)]}return w}
 const PRIZES=['🏆','🎁','🍭','🎈','👑','🍦','🧸','🍩','🌈','🦄'];
+// each hole has its own rim, inside colors and pattern
 const SKINS=[
-  {rim:'#1b1236',inner:'#0b0620',glow:1,noFace:1},
-  {rim:'rainbow'},{rim:'#ff5fa2'},{rim:'#4fc3ff'},{rim:'#ffcf3f'},
-  {rim:'#9b5cff',deco:'monster'},{rim:'#3ddc84',deco:'frog'},{rim:'#2fb36b',deco:'dino'},
-  {rim:'#ff9a1f',deco:'kitty'},{rim:'#a6ff3d',deco:'alien'}
+  {rim:'#1b1236',inner:'#000',mid:'#1a0d33',glow:1,noFace:1,pat:'stars',pc:'#fff',swirl:'rgba(190,150,255,.3)'}, // classic black hole
+  {rim:'rainbow',inner:'#1a0b3d',mid:'#5a24a8',pat:'sparkle',pc:'#fff',swirl:'rgba(255,255,255,.25)'},             // rainbow
+  {rim:'#ff5fa2',inner:'#4a0730',mid:'#c21f78',pat:'dots',pc:'#fff',swirl:'rgba(255,200,230,.3)'},                 // pink candy
+  {rim:'#4fc3ff',inner:'#032447',mid:'#0d6cbb',pat:'bubbles',pc:'rgba(255,255,255,.8)',swirl:'rgba(160,230,255,.3)'},// ocean
+  {rim:'#ffcf3f',inner:'#5c2200',mid:'#e0590f',pat:'sparkle',pc:'#fff6a8',swirl:'rgba(255,230,150,.35)'},          // sunny
+  {rim:'#9b5cff',inner:'#1c0630',mid:'#6a24a8',deco:'monster',pat:'spots',pc:'#d7b8ff'},                            // monster
+  {rim:'#3ddc84',inner:'#062b14',mid:'#178a45',deco:'frog',pat:'spots',pc:'#a8f5c4'},                               // frog
+  {rim:'#2fb36b',inner:'#0b2a26',mid:'#1a7a66',deco:'dino',pat:'spots',pc:'#ffcf3f'},                               // dino
+  {rim:'#ff9a1f',inner:'#3d1600',mid:'#b5520f',deco:'kitty',pat:'stripes',pc:'#6b2b00'},                            // tiger kitty
+  {rim:'#a6ff3d',inner:'#102c00',mid:'#468a00',deco:'alien',pat:'stars',pc:'#eaffb0'}                               // alien
 ];
 let skin=1;try{const s=+localStorage.getItem('gh-skin');if(s>=0&&s<SKINS.length&&localStorage.getItem('gh-skin')!==null)skin=s}catch(e){}
 const CHEERS=['Yummy!','Wow!','Gobble gobble!','Great job!','Yay!'];
@@ -486,12 +495,22 @@ function drawHole(g,h,skin,t){
   if(d==='alien'){g.strokeStyle=rim;g.lineWidth=r*.09;g.lineCap='round';for(const s of[-1,1]){g.beginPath();g.moveTo(x+s*r*.35,y-r*.9);g.lineTo(x+s*r*.6,y-r*1.45);g.stroke();circ(g,x+s*r*.6,y-r*1.45,r*.16,'#ff5fa2')}}
   if(d==='frog'){for(const s of[-1,1])circ(g,x+s*r*.48,y-r*.92,r*.36,rim)}
   // rim + hole
-  circ(g,x,y,r*1.13,rim);
-  const gr=g.createRadialGradient(x,y-r*.2,r*.1,x,y,r);gr.addColorStop(0,'#000');gr.addColorStop(1,skin.inner||'#2b1a4f');
+  circ(g,x,y,r*1.16,rim);
+  // pattern on the rim
+  const pat=skin.pat,pc=skin.pc;
+  if(pat==='dots'||pat==='spots'){g.fillStyle=pc;for(let i=0;i<14;i++){const a=i*.4488,rr=pat==='spots'?r*(i%3?.035:.05):r*.04;g.beginPath();g.arc(x+Math.cos(a)*r*1.08,y+Math.sin(a)*r*1.08,rr,0,7);g.fill()}}
+  if(pat==='stripes'){g.strokeStyle=pc;g.lineWidth=r*.05;g.lineCap='round';g.beginPath();for(let i=0;i<16;i++){const a=i*.3927,c=Math.cos(a),sn=Math.sin(a);g.moveTo(x+c*r*1.01,y+sn*r*1.01);g.lineTo(x+c*r*1.14,y+sn*r*1.14)}g.stroke()}
+  // the inside: a colored swirl, not always black
+  const gr=g.createRadialGradient(x,y-r*.15,r*.08,x,y,r);gr.addColorStop(0,skin.inner||'#000');gr.addColorStop(1,skin.mid||'#2b1a4f');
   g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill();
   if(skin.glow){g.strokeStyle='rgba(190,150,255,.75)';g.lineWidth=r*.06;g.beginPath();g.arc(x,y,r*1.08,0,7);g.stroke()}
-  g.strokeStyle='rgba(255,255,255,.13)';g.lineWidth=r*.07;g.lineCap='round';
+  g.strokeStyle=skin.swirl||'rgba(255,255,255,.16)';g.lineWidth=r*.07;g.lineCap='round';
   for(let i=0;i<3;i++){const a=h.sw+i*2.1;g.beginPath();g.arc(x,y,r*(.3+.2*i),a,a+1.5);g.stroke()}
+  if(pat==='stars'||pat==='bubbles'||pat==='sparkle'){ // little things swirling inside
+    for(let i=0;i<7;i++){const a=-h.sw*.7+i*.8976,rr=r*(.32+.5*((i*37)%10)/10),px=x+Math.cos(a)*rr,py=y+Math.sin(a)*rr,sz=r*(.03+.015*(i%3));
+      if(pat==='bubbles'){g.strokeStyle=pc;g.lineWidth=r*.022;g.beginPath();g.arc(px,py,sz*1.6,0,7);g.stroke()}
+      else if(pat==='sparkle'){g.strokeStyle=pc;g.lineWidth=r*.025;g.beginPath();g.moveTo(px-sz*1.8,py);g.lineTo(px+sz*1.8,py);g.moveTo(px,py-sz*1.8);g.lineTo(px,py+sz*1.8);g.stroke()}
+      else circ(g,px,py,sz,pc)}}
   if(skin.noFace)return;
   // face
   const lx=Math.cos(h.look)*.4,ly=Math.sin(h.look)*.4,blink=(t+(h.id||0)*1.3)%4<.12?.2:1;
@@ -501,6 +520,7 @@ function drawHole(g,h,skin,t){
   else for(const s of[-1,1])eye(g,x+s*r*.3,y-r*.28,r*.19,lx,ly,blink);
   if(d==='kitty'){tri(g,'#ffb3c7',[x-r*.07,y-r*.08,x+r*.07,y-r*.08,x,y+r*.02]);g.strokeStyle='rgba(255,255,255,.6)';g.lineWidth=r*.035;for(const s of[-1,1])for(const k of[-1,1]){g.beginPath();g.moveTo(x+s*r*1.0,y+k*r*.06);g.lineTo(x+s*r*1.45,y+k*r*.16);g.stroke()}}
   g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=r*.06;g.beginPath();g.arc(x,y+r*.05,r*(d==='frog'?.45:.25),.35,Math.PI-.35);g.stroke();
+  if(d==='frog'){g.fillStyle='#ff6f91';g.beginPath();g.ellipse(x+r*.12,y+r*.5,r*.11,r*.16,.3,0,7);g.fill()}
 }
 function drawItem(it,v){
   let x=it.x,y=it.y,sc=1,rot=0;
@@ -530,7 +550,9 @@ function draw(){
   ctx.setTransform(dpr*cam.s,0,0,dpr*cam.s,dpr*(cw/2-cam.x*cam.s),dpr*(ch/2-cam.y*cam.s));
   const v=view();
   drawGround(v);
-  for(const h of holes)if(h!==player)drawHole(ctx,h,{rim:h.color},time);
+  for(const h of holes)if(h!==player)drawHole(ctx,h,BOT_SKINS[h.id],time);
+  // soft white halo so he can always spot his own hole
+  if(player.r>1){ctx.strokeStyle='rgba(255,255,255,'+(.55+.2*Math.sin(time*3))+')';ctx.lineWidth=Math.max(4,player.r*.05);ctx.beginPath();ctx.arc(player.x,player.y,player.r*1.26,0,7);ctx.stroke()}
   drawHole(ctx,player,SKINS[skin],time);
   // all shadows in one go (they stay on the ground when things hop)
   ctx.fillStyle='rgba(0,0,0,.14)';ctx.beginPath();
