@@ -168,7 +168,7 @@ const COUNTS=[150,110,60,40,26,16,9];
 const EAT=0.8, EAT_HOLE=1.1, FALL=.5, START_R=26, BOT_K=0.02;
 let BOSS_R=230, PACE=1, NB=6, TARGET=0;
 // growth is generous while small and gets stingier as the hole gets big
-const KS=0.09, KE=0.0045;
+const KS=0.11, KE=0.0056;
 const prog=r=>Math.min(1,Math.max(0,(r-START_R)/(BOSS_R*EAT-START_R)));
 const growK=r=>{const p=prog(r);return (KS+(KE-KS)*Math.sqrt(p))*PACE};
 const WORLDS={
@@ -516,7 +516,7 @@ function moveToward(h,tx,ty,spd,dt){
   if(d>2){const m=Math.min(d,spd*dt);h.x+=dx/d*m;h.y+=dy/d*m;h.look=Math.atan2(dy,dx)}
   h.x=Math.max(h.r*.5,Math.min(W-h.r*.5,h.x));h.y=Math.max(h.r*.5,Math.min(W-h.r*.5,h.y));
 }
-const speedFor=r=>135*PACE*(r/START_R)**.3;
+const speedFor=r=>88*PACE**.5*(r/START_R)**.45;
 
 function update(dt){
   time+=dt;
@@ -794,7 +794,7 @@ function renderMenu(){
     if(i===unlockedLv)b.classList.add('cur');box.appendChild(b)}
 }
 renderMenu();
-let paused=false,bookOpen=false,bkPage=0,bkDone=null,dragging=null,dragHome={x:0,y:0},tgt={x:0,y:0},hintT=null,hintAnim=null;
+let paused=false,bkStartPage=0,bookOpen=false,bkPage=0,bkDone=null,dragging=null,dragHome={x:0,y:0},tgt={x:0,y:0},hintT=null,hintAnim=null;
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function pageDims(){const pw=Math.min(innerWidth*.9,innerHeight*.8*4/3);return[pw,pw*.75]}
 function renderPage(n){
@@ -810,14 +810,14 @@ function setView(fx,fy,sc){ // sc=0 shows the whole page
   pg.style.transform='translate('+(innerWidth/2-fx*pw*sc)+'px,'+(innerHeight*.36-fy*ph*sc)+'px) scale('+sc+')';
 }
 function showBookButtons(on){['bkPrev','bkNext','bkClose'].forEach(id=>$(id).classList.toggle('hide',!on))}
-function openBook(done){
+function openBook(done,browse){ // browse = just look, no placing
   bookOpen=true;bkDone=done||null;$('book').classList.remove('hide');$('drag').classList.add('hide');
-  if(placed<earned){showBookButtons(false);bkPage=Math.floor(placed/8);renderPage(bkPage);setView(0,0,0);say('Put your sticker in your book!');setTimeout(nextPlacement,900)}
+  if(placed<earned&&!browse){showBookButtons(false);bkPage=bkStartPage=Math.floor(placed/8);renderPage(bkPage);setView(0,0,0);say('Put your sticker in your book!');setTimeout(nextPlacement,900)}
   else{showBookButtons(true);bkPage=Math.min(PAGES.length-1,Math.floor(Math.max(0,placed-1)/8));renderPage(bkPage);setView(0,0,0)}
 }
 function closeBook(){stopHint();bookOpen=false;$('book').classList.add('hide');if(bkDone){const d=bkDone;bkDone=null;d()}else renderMenu()}
 function nextPlacement(){
-  if(placed>=earned){finishPlacement();return}
+  if(placed>=earned||Math.floor(placed/8)!==bkStartPage){finishPlacement();return} // one page per visit; the rest wait for next time
   const n=Math.floor(placed/8),pg=$('page');
   if(n!==bkPage){bkPage=n;pg.style.opacity=0;setTimeout(()=>{renderPage(n);setView(0,0,0);pg.style.opacity=1;setTimeout(nextPlacement,900)},400);return}
   const k=placed%8,L=LAYOUT[k],fx=n%2?1-L[0]:L[0],fy=L[1],[pw]=pageDims(),sz=L[2]*pw;
@@ -853,7 +853,7 @@ function dropSticker(){
 dr.addEventListener('pointerup',dropSticker);dr.addEventListener('pointercancel',dropSticker);
 $('bookBtn').addEventListener('click',()=>{audio();openBook()});
 $('prizes').addEventListener('click',()=>{if(state!=='play'||won||bookOpen)return;audio();paused=true;touching=false;pid=null;
-  openBook(()=>{$('book').classList.add('hide');bookOpen=false;paused=false})});
+  openBook(()=>{$('book').classList.add('hide');bookOpen=false;paused=false},true)});
 $('bkClose').addEventListener('click',closeBook);
 $('bkPrev').addEventListener('click',()=>{if(bkPage>0){bkPage--;renderPage(bkPage);setView(0,0,0)}});
 $('bkNext').addEventListener('click',()=>{if(bkPage<PAGES.length-1){bkPage++;renderPage(bkPage);setView(0,0,0)}});
