@@ -50,7 +50,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #menu small{font-size:14px;color:#2a1b4d;opacity:.75;text-align:center}
 </style>
 <div id="menu">
-  <button class="rb" id="bookBtn" aria-label="Sticker book">📒</button>
+  <button class="rb" id="bookBtn" aria-label="Sticker board">📒</button>
   <button class="rb hold" id="gear" aria-label="Grown-up settings: press and hold">⚙️</button>
   <h1>Gobble Hole!</h1>
   <button id="play" class="w" aria-label="Play"><b id="playIcon">🦖</b><span id="playLbl">Level 1</span></button>
@@ -100,26 +100,18 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 <div id="lvl"></div>
 <style>
 #bookBtn{position:absolute;top:calc(env(safe-area-inset-top) + 14px);right:calc(env(safe-area-inset-right) + 14px);width:64px;height:64px;font-size:34px}
-#book{position:fixed;inset:0;background:radial-gradient(circle at 50% 35%,#fff6d8,#ffd27a);overflow:hidden;touch-action:none}
-#page{position:absolute;left:0;top:0;transform-origin:0 0;border-radius:28px;box-shadow:0 12px 0 rgba(0,0,0,.14),inset 0 0 0 10px rgba(255,255,255,.65);transition:transform 1s cubic-bezier(.3,.8,.3,1),opacity .4s}
-#page .ttl{position:absolute;left:0;right:0;top:3%;text-align:center;color:#2a1b4d;opacity:.8;white-space:nowrap}
-.slot{position:absolute;transform:translate(-50%,-50%) rotate(var(--r));display:grid;place-items:center;border-radius:50%}
-.slot .e{line-height:1;display:block}
-.slot.empty{border:4px dashed rgba(42,27,77,.25)}
-.slot.empty .e{filter:brightness(0);opacity:.13}
-.slot.target{border-color:#ff5fa2;animation:glow 1s ease-in-out infinite}
-.slot.target .e{opacity:.22}
-@keyframes glow{50%{box-shadow:0 0 0 10px rgba(255,95,162,.3)}}
-.slot.got .e{animation:got .7s ease-out}
-@keyframes got{0%{transform:scale(1.5)}40%{transform:scale(.85)}70%{transform:scale(1.1)}100%{transform:scale(1)}}
-#drag{position:fixed;display:grid;place-items:center;line-height:1;touch-action:none;filter:drop-shadow(0 8px 5px rgba(0,0,0,.25));z-index:3}
-#drag.idle{animation:wig 1.4s ease-in-out infinite}
-@keyframes wig{25%{transform:rotate(-8deg) scale(1.05)}75%{transform:rotate(8deg) scale(1.05)}}
+#book{position:fixed;inset:0;background:#fffdf7 radial-gradient(circle,rgba(42,27,77,.16) 2px,transparent 2.5px) 0 0/44px 44px;overflow:hidden;touch-action:none}
+#bInner{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}
+.stk{position:absolute;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.2),0 0 0 3px #fff;display:grid;place-items:center;font-size:84px;line-height:1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;transform:rotate(var(--r,0deg));touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.stk.lift{transform:rotate(var(--r,0deg)) scale(1.1);box-shadow:0 10px 18px rgba(0,0,0,.25),0 0 0 3px #fff}
+.stk.new{animation:glow 1s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:0 3px 8px rgba(0,0,0,.2),0 0 0 14px rgba(255,95,162,.35)}}
+.stk.pop{animation:spop .7s ease-out}
+@keyframes spop{0%{transform:rotate(var(--r,0deg)) scale(1.5)}40%{transform:rotate(var(--r,0deg)) scale(.85)}70%{transform:rotate(var(--r,0deg)) scale(1.1)}100%{transform:rotate(var(--r,0deg)) scale(1)}}
 #hand{position:fixed;left:-20px;top:-6px;font-size:58px;pointer-events:none;opacity:0;z-index:4}
 #book .rb{position:absolute;width:60px;height:60px;font-size:30px;z-index:5}
 #bkClose{top:calc(env(safe-area-inset-top) + 14px);right:calc(env(safe-area-inset-right) + 14px)}
-#bkPrev{left:calc(env(safe-area-inset-left) + 10px);top:50%;margin-top:-30px}
-#bkNext{right:calc(env(safe-area-inset-right) + 10px);top:50%;margin-top:-30px}
+#bkAll{top:calc(env(safe-area-inset-top) + 14px);left:calc(env(safe-area-inset-left) + 14px)}
 .spark{position:fixed;pointer-events:none;font-size:34px;z-index:4}
 </style>
 <style>
@@ -148,12 +140,10 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 </div></div>
 <div id="break" class="hide"><div class="big">😴</div><h2>Time for a break!</h2><button class="rb hold" id="unlock" aria-label="Grown-ups: press and hold to keep playing">🔓</button><small>Grown-ups: press and hold 🔓 to keep playing</small></div>
 <div id="book" class="hide">
-  <div id="page"></div>
-  <div id="drag" class="hide"></div>
+  <div id="bInner"></div>
   <div id="hand">👆</div>
-  <button class="rb" id="bkPrev" aria-label="Previous page">◀️</button>
-  <button class="rb" id="bkNext" aria-label="Next page">▶️</button>
-  <button class="rb" id="bkClose" aria-label="Close book">✖️</button>
+  <button class="rb" id="bkAll" aria-label="See all stickers">🔍</button>
+  <button class="rb" id="bkClose" aria-label="Close board">✖️</button>
 </div>
 <div id="win" class="hide">
   <div class="big">🎉</div>
@@ -308,14 +298,13 @@ const PAGES=[
   {t:'🎸 Music Party',bg:'#e3e9ff',s:['🎸','🥁','🎺','🎹','🎷','🎻','🎤','🎵'],b2:1},
   {t:'🏖️ Beach Day',bg:'#d9f5ff',s:['🏖️','🌊','🐚','🦀','⛱️','🏄','🍦','☀️'],b2:1}
 ];
-const TOTAL=PAGES.length*8;
-// where the 8 stickers sit on a page: x, y, size (share of page width), tilt
-const LAYOUT=[[.17,.34,.19,-8],[.42,.28,.17,6],[.67,.35,.18,-4],[.87,.26,.14,10],[.2,.73,.17,7],[.45,.69,.19,-6],[.7,.74,.16,5],[.88,.67,.15,-9]];
-let earned=0,placed=0;
-try{earned=+localStorage.getItem('gh-earned')||0;placed=+localStorage.getItem('gh-placed')||0}catch(e){}
-const stickerAt=i=>PAGES[Math.floor(i/8)].s[i%8];
+const stickerAt=i=>{const f=PAGES.flatMap(p=>p.s);return f[i%f.length]};
+let earned=0,placed=0,board=[];
+try{earned=+localStorage.getItem('gh-earned')||0;placed=+localStorage.getItem('gh-placed')||0;const b=localStorage.getItem('gh-board');if(b){const a=JSON.parse(b);if(Array.isArray(a))board=a.filter(o=>o&&typeof o.x==='number'&&typeof o.y==='number')}
+  else if(placed>0){for(let i=0;i<placed;i++)board.push({e:stickerAt(i),x:(i%5)*150,y:Math.floor(i/5)*150,r:Math.round(Math.random()*20-10)});localStorage.setItem('gh-board',JSON.stringify(board))}}catch(e){}
+placed=board.length;
 function saveStickers(){try{localStorage.setItem('gh-earned',earned);localStorage.setItem('gh-placed',placed)}catch(e){}}
-function earnSticker(){if(earned>=TOTAL)return null;const e=stickerAt(earned);earned++;saveStickers();return e}
+function earnSticker(){const e=stickerAt(earned);earned++;saveStickers();return e}
 const CHEERS=['Yummy!','Wow!','Gobble gobble!','Great job!','Yay!'];
 
 /* ---------- sprites ---------- */
@@ -420,7 +409,8 @@ function resize(){cw=innerWidth;ch=innerHeight;cv.width=Math.round(cw*dpr);cv.he
 addEventListener('resize',resize);resize();
 
 function targetScale(r){return Math.min(cw,ch)*.06/r*(r/START_R)**.55}
-function view(){const hw=cw/2/cam.s,hh=ch/2/cam.s;return{l:cam.x-hw,r:cam.x+hw,t:cam.y-hh,b:cam.y+hh}}
+const TILT=.76; // the camera looks down at an angle: the ground is squashed, things stand up
+function view(){const hw=cw/2/cam.s,hh=ch/2/(cam.s*TILT);return{l:cam.x-hw,r:cam.x+hw,t:cam.y-hh,b:cam.y+hh}}
 
 let zones=[],paths=[],kindOf={};
 const ZK=z=>ZONES[wkey].kinds[z.k];
@@ -488,7 +478,7 @@ function makeBot(i,r){
   return{x,y,r,tr:r,color:BOT_COLORS[i],bot:true,look:0,sw:rnd(0,6),tx:x,ty:y,think:0,dead:0,eat:null,id:i};
 }
 
-let combo=0,lastEatT=0,idleSaid=0,level=1,unlockedLv=1,lastFill=-1,respawnT=0,SMALL_TARGET=0,stickerItems=[];
+let ringFrom=26,ringFlash=0,combo=0,lastEatT=0,idleSaid=0,level=1,unlockedLv=1,lastFill=-1,respawnT=0,SMALL_TARGET=0,stickerItems=[];
 try{unlockedLv=Math.max(1,+localStorage.getItem('gh-level')||1)}catch(e){}
 // nothing too big right around the starting spot, so the first minute is all things he can eat
 const tooClose=(t,it)=>!it.trk&&Math.hypot(it.x-W/2,it.y-W/2)<(t>=4?850:t===3?600:world.city?(t===2?260:0):380);
@@ -508,7 +498,7 @@ function starterPatterns(){
 }
 function startLevel(n){
   if(limitHit()){takeBreak();return}
-  level=n;const L=levelDef(n);combo=0;lastEatT=0;idleSaid=0;
+  level=n;const L=levelDef(n);combo=0;ringFrom=START_R;ringFlash=0;lastEatT=0;idleSaid=0;
   W=L.W;BOSS_R=L.boss;PACE=L.pace;NB=Math.round(W/B);
   audio();wkey=L.w;world=buildWorld(L);items=[];parts=[];prizes=[];won=false;time=0;lastFill=-1;
   for(const t of world.tiers)for(const e of t)spr(e);spr(world.boss); // draw sprites now, not mid-game
@@ -522,7 +512,7 @@ function startLevel(n){
   SMALL_TARGET=Math.round((COUNTS[0]+COUNTS[1]+COUNTS[2])*sc*.6);respawnT=0;
   // up to 3 glowing stickers to find: a small one near the start, a medium one, and a bigger one further out
   stickerItems=[];
-  for(let i=0;i<3&&earned+i<TOTAL;i++){const it={x:-1,y:-1,r:[22,42,66][i],e:stickerAt(earned+i),t:i,wob:0,fall:null,st:true,ph:i*2.1,got:false},d0=[260,600,1000][i]*Math.min(1,W/2400);
+  for(let i=0;i<3;i++){const it={x:-1,y:-1,r:[22,42,66][i],e:stickerAt(earned+i),t:i,wob:0,fall:null,st:true,ph:i*2.1,got:false},d0=[260,600,1000][i]*Math.min(1,W/2400);
     for(let k=0;k<60&&it.x<0;k++){const a=rnd(0,7),dd=d0*rnd(.85,1.25),x=W/2+Math.cos(a)*dd,y=W/2+Math.sin(a)*dd;if(fits(x,y,it.r*1.7))[it.x,it.y]=[x,y]}
     if(it.x<0){it.x=W/2+d0*.7;it.y=W/2}
     items.push(it);stickerItems.push(it)}
@@ -569,7 +559,7 @@ function burst(x,y,n,spd=1){
   for(let i=0;i<n;i++){const a=rnd(0,Math.PI*2),v=rnd(150,650)*spd;
     parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-rnd(100,400),rot:rnd(0,6),vr:rnd(-12,12),c:cols[i%cols.length],w:rnd(7,13),h:rnd(4,8),life:rnd(1.4,2.6)})}
 }
-const toScreen=(x,y)=>[(x-cam.x)*cam.s+cw/2,(y-cam.y)*cam.s+ch/2];
+const toScreen=(x,y)=>[(x-cam.x)*cam.s+cw/2,(y-cam.y)*cam.s*TILT+ch/2];
 
 /* ---------- spawning ---------- */
 function spawnOne(){
@@ -610,7 +600,7 @@ function update(dt){
     b.tr=Math.min(b.tr,BOT_MAX,Math.max(30,player.r*1.1));
   }
   moveItems(dt);
-  player.pulse=Math.max(0,(player.pulse||0)-dt*4);
+  player.pulse=Math.max(0,(player.pulse||0)-dt*4);ringFlash=Math.max(0,ringFlash-dt*1.4);
   // gentle magnet: things he can eat that are close get pulled into the hole, strongest while he's small
   if(!won){const pg=prog(player.r),mr=player.r*(2-.7*pg),pull=player.r*(2.8-1.6*pg);
     for(const it of items){if(it.fall||it.boss||it.road||it.trk||!(it.r*EAT<player.r))continue;const dx=player.x-it.x,dy=player.y-it.y;
@@ -642,7 +632,7 @@ function update(dt){
   if((respawnT-=dt)<=0){respawnT=.4;let small=0;for(const it of items)if(it.t<=2&&!it.st&&!it.boss&&!it.fall)small++;
     for(let n=0;n<Math.min(4,SMALL_TARGET-small);n++)spawnOne()}
   // milestones
-  while(tierReached<R.length&&player.r>need(tierReached)){tierReached++;const l=world.tiers[tierReached-1];pop(l[0]==='MT'?'🛻':l[0]);levelUp();burst(cw/2,ch*.25,40,.7)}
+  while(tierReached<R.length&&player.r>need(tierReached)){tierReached++;ringFrom=player.r;ringFlash=1;const l=world.tiers[tierReached-1];pop(l[0]==='MT'?'🛻':l[0]);levelUp();burst(cw/2,ch*.25,40,.7)}
   if(!boss.ready&&player.r>BOSS_R*EAT){boss.ready=true;pop('➡️'+($('b1').textContent));levelUp();say('Now go get the big one!')}
   const fw=Math.round(Math.min(100,(player.r-START_R)/(BOSS_R*EAT-START_R)*100)*2)/2;if(fw!==lastFill){lastFill=fw;$('fill').style.width=fw+'%'}
   // camera
@@ -747,6 +737,11 @@ function drawHole(g,h,skin,t){
   // the inside: a colored swirl, not always black
   const gr=g.createRadialGradient(x,y-r*.15,r*.08,x,y,r);gr.addColorStop(0,skin.inner||'#000');gr.addColorStop(1,skin.mid||'#2b1a4f');
   g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill();
+  // depth: the far inside wall shows as a lighter band, the bottom of the pit is dark
+  g.save();g.beginPath();g.arc(x,y,r,0,7);g.clip();
+  const wg=g.createLinearGradient(0,y-r,0,y+r*.2);wg.addColorStop(0,skin.mid||'#2b1a4f');wg.addColorStop(1,'rgba(0,0,0,.25)');g.fillStyle=wg;g.fillRect(x-r,y-r,r*2,r*2);
+  const dg=g.createRadialGradient(x,y+r*.4,r*.1,x,y+r*.4,r*1.05);dg.addColorStop(0,'#000');dg.addColorStop(1,skin.inner||'#0b0620');
+  g.fillStyle=dg;g.beginPath();g.arc(x,y+r*.4,r*.98,0,7);g.fill();g.restore();
   if(skin.glow){g.strokeStyle='rgba(190,150,255,.75)';g.lineWidth=r*.06;g.beginPath();g.arc(x,y,r*1.08,0,7);g.stroke()}
   g.strokeStyle=skin.swirl||'rgba(255,255,255,.16)';g.lineWidth=r*.07;g.lineCap='round';
   for(let i=0;i<3;i++){const a=h.sw+i*2.1;g.beginPath();g.arc(x,y,r*(.3+.2*i),a,a+1.5);g.stroke()}
@@ -766,97 +761,110 @@ function drawHole(g,h,skin,t){
   g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=r*.06;g.beginPath();g.arc(x,y+r*.05,r*(d==='frog'?.45:.25),.35,Math.PI-.35);g.stroke();
   if(d==='frog'){g.fillStyle='#ff6f91';g.beginPath();g.ellipse(x+r*.12,y+r*.5,r*.11,r*.16,.3,0,7);g.fill()}
 }
-function drawItem(it,v){
-  let x=it.x,y=it.y,sc=1,rot=0;
-  if(it.fall){const e=Math.min(1,it.fall.t/.35)**2;x=it.fall.x0+(it.fall.h.x-it.fall.x0)*e;y=it.fall.y0+(it.fall.h.y-it.fall.y0)*e;sc=1-e*.95;rot=e*4}
-  const r=it.r*sc;if(x+r<v.l||x-r>v.r||y+r<v.t||y-r>v.b)return;
-  if(it.boss&&it.ready&&!it.fall){ctx.strokeStyle='rgba(255,240,120,'+(.5+.4*Math.sin(time*6))+')';ctx.lineWidth=18;ctx.beginPath();ctx.arc(x,y,r*1.2+8*Math.sin(time*6),0,7);ctx.stroke()}
-  if(it.st&&!it.fall)y+=Math.sin(time*3+it.ph)*r*.08;
+// things stand up on their spot (drawn upright above it), back to front
+function drawItem(it){
+  let x=it.x,Y=it.y*TILT,rot=0;const r=it.r,d=r*2.4;
+  if(it.st)Y+=Math.sin(time*3+it.ph)*r*.1-r*.3;
   if(it.wob>.02)rot+=Math.sin(time*16)*.06*it.wob;
   let flip=false;const m=it.mv;
-  if(m&&!it.fall){
+  if(m){
     if(m.face==='flip')flip=it.road?!!it.fl:Math.cos(it.hd)>0;
     else if(m.face==='rot')rot+=it.hd-m.off;
     rot+=it.ang;
-    if(m.hop)y-=Math.abs(Math.sin(time*m.hop+it.ph))*r*.18;
-    if(m.bob)y+=Math.sin(time*m.bob+it.ph)*r*.12;
+    if(m.hop)Y-=Math.abs(Math.sin(time*m.hop+it.ph))*r*.22;
+    if(m.bob)Y+=Math.sin(time*m.bob+it.ph)*r*.12;
   }
-  const d=r*2.4,img=spr(it.e);
-  if(rot||flip){ctx.save();ctx.translate(x,y);ctx.rotate(rot);if(flip)ctx.scale(-1,1);ctx.drawImage(img,-d/2,-d/2,d,d);ctx.restore()}
-  else ctx.drawImage(img,x-d/2,y-d/2,d,d);
+  const img=spr(it.e);
+  if(it.st){ctx.fillStyle='rgba(0,0,0,.12)';ctx.beginPath();ctx.arc(x,Y-d*.37+r*.08,r*1.22,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,Y-d*.37,r*1.2,0,7);ctx.fill()}
+  if(m&&m.face==='rot'){ctx.save();ctx.translate(x,Y-d*.4);ctx.rotate(rot);ctx.drawImage(img,-d/2,-d/2,d,d);ctx.restore();return}
+  if(rot||flip){ctx.save();ctx.translate(x,Y);ctx.rotate(rot);if(flip)ctx.scale(-1,1);ctx.drawImage(img,-d/2,-d*.92,d,d);ctx.restore()}
+  else ctx.drawImage(img,x-d/2,Y-d*.92,d,d);
 }
-// falling in: the item tips toward the hole, then drops through the floor (only the part over the hole shows)
+// falling in: it leans over the edge toward the hole, then drops into the pit; the near rim hides what has gone down
 function drawFall(it,v){
-  const f=it.fall,h=f.h,t=Math.min(1,f.t/FALL);
-  const tip=Math.min(1,t/.3),sink=Math.max(0,(t-.3)/.7);
-  const slide=t<.3?tip*.3:.3+.7*sink**1.4;
-  const x=f.x0+(h.x-f.x0)*slide,y=f.y0+(h.y-f.y0)*slide,sc=1-.82*sink*sink,r=it.r*sc;
-  if(x+r<v.l||x-r>v.r||y+r<v.t||y-r>v.b)return;
-  const ang=Math.atan2(h.y-f.y0,h.x-f.x0),d=it.r*2.4*sc,flip=it.mv&&it.mv.face==='flip'&&(it.road?!!it.fl:Math.cos(it.hd)>0);
+  const f=it.fall,h=f.h,t=Math.min(1,f.t/FALL),tip=Math.min(1,t/.3),sink=Math.max(0,(t-.3)/.7);
+  const slide=t<.3?tip*.35:.35+.65*sink;
+  const x=f.x0+(h.x-f.x0)*slide,yw=f.y0+(h.y-f.y0)*slide;
+  if(x+it.r*1.3<v.l||x-it.r*1.3>v.r||yw-it.r<v.t-it.r*3||yw-it.r>v.b)return;
+  const d=it.r*2.4*(1-.3*sink),lean=Math.max(-1,Math.min(1,(h.x-f.x0)/(h.r+1)))*.85*tip+f.spin*.5*sink,
+    flip=it.mv&&it.mv.face==='flip'&&(it.road?!!it.fl:Math.cos(it.hd)>0),hy=h.y*TILT;
   ctx.save();
-  if(sink>0&&h.r>1){ctx.beginPath();ctx.arc(h.x,h.y,h.r*1.02,0,7);ctx.clip()}
-  ctx.translate(x,y);ctx.rotate(ang);ctx.scale(1-.45*tip,1);ctx.rotate(-ang+f.spin*sink);if(flip)ctx.scale(-1,1);
-  ctx.globalAlpha=1-.65*sink;ctx.drawImage(spr(it.e),-d/2,-d/2,d,d);
+  if(sink>0&&h.r>1){ctx.beginPath();ctx.rect(h.x-5000,hy-5000,10000,5000);ctx.ellipse(h.x,hy,h.r,h.r*TILT,0,0,Math.PI*2);ctx.clip()}
+  ctx.translate(x,yw*TILT+d*1.15*sink*sink);ctx.rotate(lean);if(flip)ctx.scale(-1,1);
+  ctx.globalAlpha=sink>.75?1-(sink-.75)/.25:1;ctx.drawImage(spr(it.e),-d/2,-d*.92,d,d);
   ctx.restore();
 }
+function drawRing(){ // fills up toward the next size, flashes when he grows
+  if(player.r<=1)return;
+  const nx=tierReached<R.length?need(tierReached):BOSS_R*EAT,fr=boss.ready?1:Math.max(0,Math.min(1,(player.r-ringFrom)/(nx-ringFrom))),
+    rr=player.r*1.24+7,lw=Math.max(6,player.r*.09),x=player.x,y=player.y;
+  ctx.lineCap='round';
+  ctx.strokeStyle='rgba(255,255,255,.4)';ctx.lineWidth=lw;ctx.beginPath();ctx.arc(x,y,rr,0,7);ctx.stroke();
+  if(fr>.01){ctx.strokeStyle=boss.ready?'hsl('+((time*160)%360)+',100%,60%)':'#ffd23f';ctx.lineWidth=lw;ctx.beginPath();ctx.arc(x,y,rr,-Math.PI/2,-Math.PI/2+fr*Math.PI*2);ctx.stroke()}
+  if(ringFlash>0){ctx.strokeStyle='rgba(255,255,255,'+ringFlash+')';ctx.lineWidth=lw*(1+2*(1-ringFlash));ctx.beginPath();ctx.arc(x,y,rr+(1-ringFlash)*player.r*.5,0,7);ctx.stroke()}
+}
 function drawArrow(){
-  if(!boss.ready||won)return;const a=Math.atan2(boss.y-player.y,boss.x-player.x),r=player.r*1.45+Math.sin(time*8)*8;
+  if(!boss.ready||won)return false;const a=Math.atan2(boss.y-player.y,boss.x-player.x),r=player.r*1.45+Math.sin(time*8)*8;
   ctx.save();ctx.translate(player.x+Math.cos(a)*r,player.y+Math.sin(a)*r);ctx.rotate(a);
   const s=Math.max(26,player.r*.28);ctx.fillStyle='#fff';ctx.strokeStyle='#ff5fa2';ctx.lineWidth=s*.18;ctx.lineJoin='round';
-  ctx.beginPath();ctx.moveTo(s,0);ctx.lineTo(-s*.6,-s*.75);ctx.lineTo(-s*.6,s*.75);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore();
+  ctx.beginPath();ctx.moveTo(s,0);ctx.lineTo(-s*.6,-s*.75);ctx.lineTo(-s*.6,s*.75);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore();return true;
 }
 function drawFoodArrow(){ // after 4 seconds without eating, a green arrow points to the nearest thing he can eat
-  if(won||time-lastEatT<4)return;let best=null,bd=1e9;
+  if(won||time-lastEatT<4)return false;let best=null,bd=1e9;
   for(const it of items){if(it.fall||it.boss||!(it.r*EAT<player.r))continue;const d=dist(it,player);if(d<bd){bd=d;best=it}}
-  if(!best||bd<player.r*1.2)return;
+  if(!best||bd<player.r*1.2)return false;
   const a=Math.atan2(best.y-player.y,best.x-player.x),r=player.r*1.5+Math.sin(time*9)*8,z=Math.max(26,player.r*.3);
   ctx.save();ctx.translate(player.x+Math.cos(a)*r,player.y+Math.sin(a)*r);ctx.rotate(a);
   ctx.fillStyle='#3ddc84';ctx.strokeStyle='#fff';ctx.lineWidth=z*.22;ctx.lineJoin='round';
-  ctx.beginPath();ctx.moveTo(z,0);ctx.lineTo(-z*.6,-z*.72);ctx.lineTo(-z*.6,z*.72);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore();
+  ctx.beginPath();ctx.moveTo(z,0);ctx.lineTo(-z*.6,-z*.72);ctx.lineTo(-z*.6,z*.72);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore();return true;
 }
 function drawStickerArrow(v){
-  if(won)return;let best=null,bd=1e9;
-  for(const s of stickerItems){if(s.got||s.fall||!(s.r*EAT<player.r))continue;if(s.x>v.l&&s.x<v.r&&s.y>v.t&&s.y<v.b)return;const d=dist(s,player);if(d<bd){bd=d;best=s}}
-  if(!best)return;
+  if(won)return false;let best=null,bd=1e9;
+  for(const s of stickerItems){if(s.got||s.fall||!(s.r*EAT<player.r))continue;if(s.x>v.l&&s.x<v.r&&s.y>v.t&&s.y<v.b)return false;const d=dist(s,player);if(d<bd){bd=d;best=s}}
+  if(!best)return false;
   const a=Math.atan2(best.y-player.y,best.x-player.x),r=player.r*1.55+Math.sin(time*7)*6,z=Math.max(24,player.r*.28);
   ctx.save();ctx.translate(player.x+Math.cos(a)*r,player.y+Math.sin(a)*r);ctx.rotate(a);
   ctx.fillStyle='hsl('+((time*120)%360)+',100%,62%)';ctx.strokeStyle='#fff';ctx.lineWidth=z*.22;ctx.lineJoin='round';
-  ctx.beginPath();ctx.moveTo(z,0);ctx.lineTo(-z*.6,-z*.72);ctx.lineTo(-z*.6,z*.72);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore();
+  ctx.beginPath();ctx.moveTo(z,0);ctx.lineTo(-z*.6,-z*.72);ctx.lineTo(-z*.6,z*.72);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore();return true;
 }
 function drawBotArrow(v){ // points to the nearest computer player he can eat, when none is on screen
-  if(won)return;let best=null,bd=1e9;
+  if(won)return false;let best=null,bd=1e9;
   for(const b of holes){if(!b.bot||b.eat||b.dead>0||!(player.r>b.r*EAT_HOLE))continue;
-    if(b.x>v.l&&b.x<v.r&&b.y>v.t&&b.y<v.b)return;const d=dist(b,player);if(d<bd){bd=d;best=b}}
-  if(!best)return;
+    if(b.x>v.l&&b.x<v.r&&b.y>v.t&&b.y<v.b)return false;const d=dist(b,player);if(d<bd){bd=d;best=b}}
+  if(!best)return false;
   const a=Math.atan2(best.y-player.y,best.x-player.x),r=player.r*1.55+Math.sin(time*7)*6,s=Math.max(22,player.r*.26);
   ctx.save();ctx.translate(player.x+Math.cos(a)*r,player.y+Math.sin(a)*r);ctx.rotate(a);
   ctx.fillStyle=best.color;ctx.strokeStyle='#fff';ctx.lineWidth=s*.22;ctx.lineJoin='round';
-  ctx.beginPath();ctx.moveTo(s,0);ctx.lineTo(-s*.6,-s*.72);ctx.lineTo(-s*.6,s*.72);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore();
+  ctx.beginPath();ctx.moveTo(s,0);ctx.lineTo(-s*.6,-s*.72);ctx.lineTo(-s*.6,s*.72);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore();return true;
 }
 function draw(){
-  ctx.setTransform(dpr*cam.s,0,0,dpr*cam.s,dpr*(cw/2-cam.x*cam.s),dpr*(ch/2-cam.y*cam.s));
+  const S=cam.s,OX=dpr*(cw/2-cam.x*S),OY=dpr*(ch/2-cam.y*S*TILT);
+  ctx.setTransform(dpr*S,0,0,dpr*S*TILT,OX,OY); // ground layer
   const v=view();
   drawGround(v);
   for(const h of holes)if(h!==player&&!(h.dead>0))drawHole(ctx,h,BOT_SKINS[h.id],time);
-  // soft white halo so he can always spot his own hole
-  if(player.r>1){ctx.strokeStyle='rgba(255,255,255,'+(.55+.2*Math.sin(time*3))+')';ctx.lineWidth=Math.max(4,player.r*.05);ctx.beginPath();ctx.arc(player.x,player.y,player.r*1.26,0,7);ctx.stroke()}
   drawHole(ctx,player,SKINS[skin],time);
-  // all shadows in one go (they stay on the ground when things hop)
-  ctx.fillStyle='rgba(0,0,0,.14)';ctx.beginPath();
-  for(const it of items){if(it.fall)continue;const r=it.r;if(it.x+r<v.l||it.x-r>v.r||it.y+r<v.t||it.y-r>v.b)continue;ctx.moveTo(it.x+r*.8,it.y+r*.85);ctx.ellipse(it.x,it.y+r*.85,r*.8,r*.25,0,0,7)}
+  drawRing();
+  // shadows where things stand
+  ctx.fillStyle='rgba(0,0,0,.16)';ctx.beginPath();
+  for(const it of items){if(it.fall)continue;const r=it.r;if(it.x+r<v.l||it.x-r>v.r||it.y+r<v.t||it.y-r>v.b)continue;ctx.moveTo(it.x+r*.85,it.y);ctx.ellipse(it.x,it.y,r*.85,r*.5,0,0,7)}
   ctx.fill();
-  for(const s of stickerItems){if(s.fall||s.got||s.x+s.r*3+20<v.l||s.x-s.r*3-20>v.r||s.y+s.r*3+20<v.t||s.y-s.r*3-20>v.b)continue;
+  if(boss.ready&&!boss.fall){ctx.strokeStyle='rgba(255,240,120,'+(.5+.4*Math.sin(time*6))+')';ctx.lineWidth=18;ctx.beginPath();ctx.arc(boss.x,boss.y,boss.r*1.2+8*Math.sin(time*6),0,7);ctx.stroke()}
+  for(const s of stickerItems){if(s.fall||s.got||s.x+s.r*3+20<v.l||s.x-s.r*3-20>v.r||s.y+s.r*3+20<v.t||s.y-s.r*3-20>v.b)continue; // rainbow glow on the ground
     const r=s.r,pu=.5+.5*Math.sin(time*5+s.ph),R3=r*2.7+18,g=ctx.createRadialGradient(s.x,s.y,r*.5,s.x,s.y,R3);
     g.addColorStop(0,'hsla('+((time*90+s.ph*60)%360)+',100%,66%,'+(.75+.25*pu)+')');g.addColorStop(.55,'hsla('+((time*90+s.ph*60+60)%360)+',100%,70%,'+(.3+.25*pu)+')');g.addColorStop(1,'hsla(0,0%,100%,0)');
-    ctx.fillStyle=g;ctx.beginPath();ctx.arc(s.x,s.y,R3,0,7);ctx.fill();
-    const by=s.y+Math.sin(time*3+s.ph)*r*.08;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(s.x,by,r*1.2,0,7);ctx.fill()}
-  for(const it of items)if(!it.fall&&!it.st)drawItem(it,v);
-  for(const s of stickerItems)if(!s.fall&&!s.got)drawItem(s,v); // stickers always on top
-  for(const s of stickerItems){if(s.fall||s.got)continue; // twinkling sparkles circling each sticker
-    for(let k=0;k<4;k++){const a=time*1.6+k*1.571+s.ph,rr=s.r*(1.6+.15*Math.sin(time*4+k))+8,x=s.x+Math.cos(a)*rr,y=s.y+Math.sin(a)*rr,z=Math.max(7,s.r*(.24+.1*Math.sin(time*7+k*2)));
-      ctx.fillStyle=k%2?'#fff':'#ffe14d';ctx.beginPath();ctx.moveTo(x,y-z);ctx.lineTo(x+z*.28,y-z*.28);ctx.lineTo(x+z,y);ctx.lineTo(x+z*.28,y+z*.28);ctx.lineTo(x,y+z);ctx.lineTo(x-z*.28,y+z*.28);ctx.lineTo(x-z,y);ctx.lineTo(x-z*.28,y-z*.28);ctx.closePath();ctx.fill()}}
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(s.x,s.y,R3,0,7);ctx.fill()}
+  drawArrow()||drawStickerArrow(v)||drawFoodArrow()||drawBotArrow(v); // only the most useful arrow
+  ctx.setTransform(dpr*S,0,0,dpr*S,OX,OY); // upright layer
+  const vis=[];
+  for(const it of items){if(it.fall||it.st)continue;const r=it.r;if(it.x+r*1.3<v.l||it.x-r*1.3>v.r||it.y+r<v.t||it.y-r*3.2/TILT>v.b)continue;vis.push(it)}
+  vis.sort((a,b)=>a.y-b.y);for(const it of vis)drawItem(it);
   for(const it of items)if(it.fall)drawFall(it,v);
-  drawArrow();drawBotArrow(v);drawStickerArrow(v);drawFoodArrow();
+  for(const s of stickerItems)if(!s.fall&&!s.got)drawItem(s); // stickers always on top
+  for(const s of stickerItems){if(s.fall||s.got)continue; // twinkling sparkles circling each sticker
+    const cy=s.y*TILT-s.r*2.4*.37-s.r*.3;
+    for(let k=0;k<4;k++){const a=time*1.6+k*1.571+s.ph,rr=s.r*(1.6+.15*Math.sin(time*4+k))+8,x=s.x+Math.cos(a)*rr,y=cy+Math.sin(a)*rr,z=Math.max(7,s.r*(.24+.1*Math.sin(time*7+k*2)));
+      ctx.fillStyle=k%2?'#fff':'#ffe14d';ctx.beginPath();ctx.moveTo(x,y-z);ctx.lineTo(x+z*.28,y-z*.28);ctx.lineTo(x+z,y);ctx.lineTo(x+z*.28,y+z*.28);ctx.lineTo(x,y+z);ctx.lineTo(x-z*.28,y+z*.28);ctx.lineTo(x-z,y);ctx.lineTo(x-z*.28,y-z*.28);ctx.closePath();ctx.fill()}}
   ctx.setTransform(dpr,0,0,dpr,0,0);
   for(const p of parts){const c=Math.cos(p.rot)*dpr,sn=Math.sin(p.rot)*dpr;ctx.setTransform(c,sn,-sn,c,p.x*dpr,p.y*dpr);ctx.globalAlpha=Math.min(1,p.life*2);ctx.fillStyle=p.c;ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h)}
   ctx.globalAlpha=1;ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -907,70 +915,89 @@ function renderMenu(){
     if(i===unlockedLv)b.classList.add('cur');box.appendChild(b)}
 }
 renderMenu();
-let paused=false,bkStartPage=0,bookOpen=false,bkPage=0,bkDone=null,dragging=null,dragHome={x:0,y:0},tgt={x:0,y:0},hintT=null,hintAnim=null;
+let paused=false,bookOpen=false,bkDone=null,hintT=null,hintAnim=null,bkGen=0,pend=null,tx=0,ty=0,zm=1,zTop=1;
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-function pageDims(){const pw=Math.min(innerWidth*.9,innerHeight*.8*4/3);return[pw,pw*.75]}
-function renderPage(n){
-  const P=PAGES[n],pg=$('page'),[pw,ph]=pageDims();pg.style.width=pw+'px';pg.style.height=ph+'px';pg.style.background=P.bg;
-  let h='<div class="ttl" style="font-size:'+pw*.055+'px">'+(P.b2?'📗 ':'')+esc(P.t)+'</div>';
-  LAYOUT.forEach((L,k)=>{const i=n*8+k,x=n%2?1-L[0]:L[0],sz=L[2]*pw;
-    h+='<div class="slot'+(i<placed?'':' empty')+'" id="sl'+k+'" style="left:'+x*100+'%;top:'+L[1]*100+'%;width:'+sz+'px;height:'+sz+'px;--r:'+L[3]+'deg"><span class="e" style="font-size:'+sz*.78+'px">'+esc(P.s[k])+'</span></div>'});
-  pg.innerHTML=h;
+const bookEl=$('book'),bInner=$('bInner'),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function saveBoard(){try{localStorage.setItem('gh-board',JSON.stringify(board))}catch(e){}}
+function camAnim(on){const t=on?'.9s cubic-bezier(.3,.8,.3,1)':'none';bInner.style.transition=on?'transform '+t:'none';bookEl.style.transition=on?'background-position .9s cubic-bezier(.3,.8,.3,1),background-size .9s cubic-bezier(.3,.8,.3,1)':'none'}
+function applyCam(){bInner.style.transform='translate('+tx+'px,'+ty+'px) scale('+zm+')';const g=44*zm;bookEl.style.backgroundSize=g+'px '+g+'px';bookEl.style.backgroundPosition=tx+'px '+ty+'px'}
+function lookAt(cx,cy,z,animate){camAnim(animate);zm=z;tx=innerWidth/2-cx*z;ty=innerHeight*.45-cy*z;applyCam()}
+function fitAll(animate){
+  const a=board.slice();if(pend)a.push(pend.o);
+  if(!a.length){lookAt(0,0,1,animate);return}
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;a.forEach(o=>{x0=Math.min(x0,o.x);x1=Math.max(x1,o.x);y0=Math.min(y0,o.y);y1=Math.max(y1,o.y)});
+  const pad=90,w=x1-x0+2*pad,h=y1-y0+2*pad,z=clamp(Math.min(innerWidth/w,innerHeight*.85/h),.2,1.3);
+  lookAt((x0+x1)/2,(y0+y1)/2,z,animate);
 }
-function setView(fx,fy,sc){ // sc=0 shows the whole page
-  const[pw,ph]=pageDims(),pg=$('page');
-  if(!sc){pg.style.transform='translate('+(innerWidth-pw)/2+'px,'+(innerHeight-ph)/2+'px) scale(1)';return}
-  pg.style.transform='translate('+(innerWidth/2-fx*pw*sc)+'px,'+(innerHeight*.36-fy*ph*sc)+'px) scale('+sc+')';
-}
-function showBookButtons(on){['bkPrev','bkNext','bkClose'].forEach(id=>$(id).classList.toggle('hide',!on))}
+function addStk(o,cls){const el=document.createElement('div');el.className='stk'+(cls?' '+cls:'');el.textContent=o.e;el._o=o;el.style.left=o.x+'px';el.style.top=o.y+'px';el.style.setProperty('--r',o.r+'deg');bInner.appendChild(el);return el}
+function renderBoard(){bInner.innerHTML='';board.forEach(o=>addStk(o))}
+function showBookButtons(on){['bkAll','bkClose'].forEach(id=>$(id).classList.toggle('hide',!on))}
+function scr(o){return{x:tx+o.x*zm,y:ty+o.y*zm}}
 function openBook(done,browse){ // browse = just look, no placing
-  bookOpen=true;bkDone=done||null;$('book').classList.remove('hide');$('drag').classList.add('hide');
-  if(placed<earned&&!browse){showBookButtons(false);bkPage=bkStartPage=Math.floor(placed/8);renderPage(bkPage);setView(0,0,0);say('Put your sticker in your book!');setTimeout(nextPlacement,900)}
-  else{showBookButtons(true);bkPage=Math.min(PAGES.length-1,Math.floor(Math.max(0,placed-1)/8));renderPage(bkPage);setView(0,0,0)}
+  const g=++bkGen;stopHint();pend=null;bookOpen=true;bkDone=done||null;bookEl.classList.remove('hide');renderBoard();
+  if(placed<earned&&!browse){showBookButtons(false);fitAll(false);say('Put your sticker anywhere you like!');setTimeout(()=>{if(g===bkGen)nextPending(g)},900)}
+  else{showBookButtons(true);fitAll(false)}
 }
-function closeBook(){stopHint();bookOpen=false;$('book').classList.add('hide');if(bkDone){const d=bkDone;bkDone=null;d()}else renderMenu()}
-function nextPlacement(){
-  if(placed>=earned||Math.floor(placed/8)!==bkStartPage){finishPlacement();return} // one page per visit; the rest wait for next time
-  const n=Math.floor(placed/8),pg=$('page');
-  if(n!==bkPage){bkPage=n;pg.style.opacity=0;setTimeout(()=>{renderPage(n);setView(0,0,0);pg.style.opacity=1;setTimeout(nextPlacement,900)},400);return}
-  const k=placed%8,L=LAYOUT[k],fx=n%2?1-L[0]:L[0],fy=L[1],[pw]=pageDims(),sz=L[2]*pw;
-  const sc=Math.min(2.6,Math.max(1.2,Math.min(innerWidth,innerHeight)*.3/sz)),ds=sz*sc;
-  $('sl'+k).classList.add('target');setView(fx,fy,sc);
-  tgt={x:innerWidth/2,y:innerHeight*.36};
-  const dr=$('drag');dr.textContent=stickerAt(placed);dr.style.fontSize=ds*.78+'px';dr.style.width=dr.style.height=ds+'px';
-  dragHome={x:innerWidth/2-ds/2,y:Math.max(tgt.y+ds*.7,innerHeight-ds-28)};
-  dr.style.transition='';dr.style.left=dragHome.x+'px';dr.style.top=dragHome.y+'px';
-  setTimeout(()=>{dr.classList.remove('hide');dr.classList.add('idle');tone(500,800,.12,'triangle',.12);startHint()},700);
+function closeBook(){bkGen++;stopHint();pend=null;bookOpen=false;bookEl.classList.add('hide');if(bkDone){const d=bkDone;bkDone=null;d()}else renderMenu()}
+function nextPending(g){
+  if(g!==bkGen||!bookOpen)return;
+  if(placed>=earned){setTimeout(()=>{if(g!==bkGen||!bookOpen)return;if(bkDone){bookOpen=false;const d=bkDone;bkDone=null;d()}else showBookButtons(true)},1200);return}
+  const last=board.length?board[board.length-1]:{x:0,y:0};let sp=null;
+  for(let k=0;k<80&&!sp;k++){const a=k*2.4,d=150+k*12,x=last.x+Math.cos(a)*d,y=last.y+Math.sin(a)*d;
+    if(!board.some(o=>Math.hypot(o.x-x,o.y-y)<125))sp={x,y}}
+  if(!sp)sp={x:last.x+150,y:last.y};
+  const o={e:stickerAt(placed),x:Math.round(sp.x),y:Math.round(sp.y),r:Math.round(rnd(-10,10))};
+  pend={o,el:addStk(o,'new'),g};pend.el.style.zIndex=++zTop+1000;
+  lookAt(o.x,o.y,1.15,true);tone(500,800,.12,'triangle',.12);startHint();
 }
-function finishPlacement(){
-  $('drag').classList.add('hide');stopHint();
-  setTimeout(()=>{if(bkDone){bookOpen=false;const d=bkDone;bkDone=null;d()}else showBookButtons(true)},1200);
+function placePending(){
+  const p=pend;if(!p)return;pend=null;stopHint();const g=p.g,el=p.el,o=p.o;
+  el.classList.remove('new');el.classList.add('pop');setTimeout(()=>el.classList.remove('pop'),700);
+  board.push(o);placed=board.length;saveBoard();saveStickers();
+  const s=scr(o);sparkle(s.x,s.y);prizeSnd();say(pick(CHEERS));
+  setTimeout(()=>{if(g===bkGen&&bookOpen)fitAll(true)},700);
+  setTimeout(()=>nextPending(g),2300);
 }
-function startHint(){stopHint();hintT=setTimeout(()=>{const dr=$('drag'),ds=dr.offsetWidth,a={x:dragHome.x+ds/2,y:dragHome.y+ds/2};
-  hintAnim=$('hand').animate([{transform:'translate('+a.x+'px,'+a.y+'px)',opacity:0},{transform:'translate('+a.x+'px,'+a.y+'px)',opacity:1,offset:.15},{transform:'translate('+tgt.x+'px,'+tgt.y+'px)',opacity:1,offset:.75},{transform:'translate('+tgt.x+'px,'+tgt.y+'px)',opacity:0}],{duration:2000,iterations:Infinity})},2500)}
+function startHint(){stopHint();hintT=setTimeout(()=>{if(!pend)return;const s=scr(pend.o),dx=s.x<innerWidth/2?120:-120,b={x:s.x+dx,y:s.y-40};
+  hintAnim=$('hand').animate([{transform:'translate('+s.x+'px,'+s.y+'px)',opacity:0},{transform:'translate('+s.x+'px,'+s.y+'px)',opacity:1,offset:.15},{transform:'translate('+b.x+'px,'+b.y+'px)',opacity:1,offset:.6},{transform:'translate('+s.x+'px,'+s.y+'px)',opacity:1,offset:.85},{transform:'translate('+s.x+'px,'+s.y+'px)',opacity:0}],{duration:2200,iterations:Infinity})},2500)}
 function stopHint(){clearTimeout(hintT);if(hintAnim){hintAnim.cancel();hintAnim=null}}
 function sparkle(x,y){for(let i=0;i<10;i++){const el=document.createElement('div');el.className='spark';el.textContent=i%2?'✨':'⭐';el.style.left=x-17+'px';el.style.top=y-17+'px';document.body.appendChild(el);
   const a=i*.628,d=90+Math.random()*60;el.animate([{transform:'translate(0,0) scale(.4)',opacity:1},{transform:'translate('+Math.cos(a)*d+'px,'+Math.sin(a)*d+'px) scale(1.1)',opacity:0}],{duration:800,easing:'ease-out'}).onfinish=()=>el.remove()}}
-const dr=$('drag');
-dr.addEventListener('pointerdown',e=>{audio();try{dr.setPointerCapture(e.pointerId)}catch(_){}dragging={dx:e.clientX-dr.offsetLeft,dy:e.clientY-dr.offsetTop};dr.classList.remove('idle');dr.style.transition='';stopHint();tone(600,900,.08,'sine',.12)});
-dr.addEventListener('pointermove',e=>{if(!dragging)return;dr.style.left=e.clientX-dragging.dx+'px';dr.style.top=e.clientY-dragging.dy+'px'});
-function dropSticker(){
-  if(!dragging)return;dragging=null;const ds=dr.offsetWidth,cx=dr.offsetLeft+ds/2,cy=dr.offsetTop+ds/2;
-  if(Math.hypot(cx-tgt.x,cy-tgt.y)<ds*.75){ // close enough: snap it in
-    dr.style.transition='left .18s,top .18s';dr.style.left=tgt.x-ds/2+'px';dr.style.top=tgt.y-ds/2+'px';
-    setTimeout(()=>{dr.classList.add('hide');const sl=$('sl'+placed%8);sl.classList.remove('empty','target');sl.classList.add('got');
-      placed++;saveStickers();sparkle(tgt.x,tgt.y);prizeSnd();say(CHEERS[Math.random()*CHEERS.length|0]);
-      setTimeout(()=>setView(0,0,0),700);setTimeout(nextPlacement,2300)},190);
-  }else{dr.style.transition='left .35s,top .35s';dr.style.left=dragHome.x+'px';dr.style.top=dragHome.y+'px';setTimeout(()=>{dr.style.transition='';dr.classList.add('idle');startHint()},380)}
+const pts=new Map();let gest=null;
+function endStk(commit){const g=gest;gest=null;if(!g||g.k!=='stk')return;g.el.classList.remove('lift');
+  if(pend&&g.el===pend.el){if(commit)placePending();return}
+  if(g.moved)saveBoard()}
+bookEl.addEventListener('pointerdown',e=>{
+  if(e.target.closest('.rb'))return;audio();pts.set(e.pointerId,{x:e.clientX,y:e.clientY});try{bookEl.setPointerCapture(e.pointerId)}catch(_){}
+  camAnim(false);
+  if(pts.size===2){endStk(false);const[a,b]=[...pts.values()],mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
+    gest={k:'pinch',d0:Math.hypot(a.x-b.x,a.y-b.y)||1,z0:zm,wx:(mx-tx)/zm,wy:(my-ty)/zm}}
+  else if(pts.size===1){const el=e.target.closest('.stk');
+    if(el&&(!pend||el===pend.el)){const o=el._o;gest={k:'stk',el,o,gx:o.x-(e.clientX-tx)/zm,gy:o.y-(e.clientY-ty)/zm,sx:e.clientX,sy:e.clientY,moved:false};
+      el.classList.add('lift');el.style.zIndex=++zTop+(pend&&el===pend.el?1000:0);if(pend&&el===pend.el)stopHint();tone(600,900,.08,'sine',.12)}
+    else gest={k:'pan',sx:e.clientX,sy:e.clientY,tx0:tx,ty0:ty}}
+});
+bookEl.addEventListener('pointermove',e=>{
+  if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(!gest)return;
+  if(gest.k==='pinch'&&pts.size>=2){const[a,b]=[...pts.values()],mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
+    zm=clamp(gest.z0*Math.hypot(a.x-b.x,a.y-b.y)/gest.d0,.2,2.5);tx=mx-gest.wx*zm;ty=my-gest.wy*zm;applyCam()}
+  else if(gest.k==='pan'){tx=gest.tx0+e.clientX-gest.sx;ty=gest.ty0+e.clientY-gest.sy;applyCam()}
+  else if(gest.k==='stk'){if(Math.hypot(e.clientX-gest.sx,e.clientY-gest.sy)>8)gest.moved=true;
+    if(gest.moved){const o=gest.o;o.x=(e.clientX-tx)/zm+gest.gx;o.y=(e.clientY-ty)/zm+gest.gy;gest.el.style.left=o.x+'px';gest.el.style.top=o.y+'px'}}
+});
+function bookUp(e){
+  if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);
+  if(gest&&gest.k==='stk')endStk(e.type==='pointerup');
+  else if(gest&&gest.k==='pinch'&&pts.size===1){const[r]=[...pts.values()];gest={k:'pan',sx:r.x,sy:r.y,tx0:tx,ty0:ty}}
+  else if(!pts.size)gest=null;
 }
-dr.addEventListener('pointerup',dropSticker);dr.addEventListener('pointercancel',dropSticker);
+bookEl.addEventListener('pointerup',bookUp);bookEl.addEventListener('pointercancel',bookUp);
 $('bookBtn').addEventListener('click',()=>{audio();openBook()});
 $('prizes').addEventListener('click',()=>{if(state!=='play'||won||bookOpen)return;audio();paused=true;touching=false;pid=null;
   openBook(()=>{$('book').classList.add('hide');bookOpen=false;paused=false},true)});
 $('bkClose').addEventListener('click',closeBook);
-$('bkPrev').addEventListener('click',()=>{if(bkPage>0){bkPage--;renderPage(bkPage);setView(0,0,0)}});
-$('bkNext').addEventListener('click',()=>{if(bkPage<PAGES.length-1){bkPage++;renderPage(bkPage);setView(0,0,0)}});
-addEventListener('resize',()=>{if(bookOpen&&!dragging&&$('drag').classList.contains('hide'))setView(0,0,0)});
+$('bkAll').addEventListener('click',()=>fitAll(true));
+addEventListener('resize',()=>{if(bookOpen&&!pend&&!gest)fitAll(false)});
 // hole picker
 const sk=$('skins');
 SKINS.forEach((s,i)=>{
@@ -1022,12 +1049,12 @@ $('resetT').addEventListener('click',()=>{used=0;warned=false;saveTime();renderP
 let resetArm=0;
 $('resetAll').addEventListener('click',()=>{const b=$('resetAll');
   if(Date.now()-resetArm>4000){resetArm=Date.now();b.textContent='Tap again to erase';setTimeout(()=>{if(Date.now()-resetArm>=3900)b.textContent='Start over'},4000);return}
-  resetArm=0;earned=placed=0;unlockedLv=1;menuTier=1;saveStickers();try{localStorage.setItem('gh-level','1')}catch(e){}
+  resetArm=0;earned=placed=0;board=[];saveBoard();unlockedLv=1;menuTier=1;saveStickers();try{localStorage.setItem('gh-level','1')}catch(e){}
   b.textContent='Done! Back to level 1';renderMenu();setTimeout(()=>b.textContent='Start over',2500)});
 $('pClose').addEventListener('click',()=>$('parent').classList.add('hide'));
 document.addEventListener('visibilitychange',()=>{if(document.hidden)musicOff();else if(state==='play'){audio();musicOn()}});
 }
 </script>
-<script>try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}</script>
+<script>try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{})}catch(e){}</script>
 </body>
 </html>
