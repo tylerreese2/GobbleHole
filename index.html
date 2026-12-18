@@ -459,8 +459,8 @@ function placeItem(it,v){ // put an item in an area that suits it, without overl
   }
   return false;
 }
-function makeItem(t,x,y){
-  const list=world.tiers[t],e=list[Math.random()*list.length|0],it={x,y,r:R[t]*rnd(.92,1.08),e,t,wob:0,fall:null};
+function makeItem(t,x,y,fe){
+  const list=world.tiers[t],e=fe||list[Math.random()*list.length|0],it={x,y,r:R[t]*rnd(.92,1.08),e,t,wob:0,fall:null};
   if(world.city){cityPlace(it);return it}
   const m=world.movers[e];
   if(m&&Math.random()<m.p){it.mv=m;it.hd=rnd(0,Math.PI*2);it.sp=rnd(.7,1.1)*m.s*(1+t*.12);it.turn=rnd(1,4);it.ph=rnd(0,6);it.spin=m.spin?rnd(-1,1)*m.spin:0;it.ang=0}
@@ -491,7 +491,21 @@ function makeBot(i,r){
 let combo=0,lastEatT=0,idleSaid=0,level=1,unlockedLv=1,lastFill=-1,respawnT=0,SMALL_TARGET=0,stickerItems=[];
 try{unlockedLv=Math.max(1,+localStorage.getItem('gh-level')||1)}catch(e){}
 // nothing too big right around the starting spot, so the first minute is all things he can eat
-const tooClose=(t,it)=>!it.trk&&Math.hypot(it.x-W/2,it.y-W/2)<(t>=4?850:t===3?600:t===2?260:0);
+const tooClose=(t,it)=>!it.trk&&Math.hypot(it.x-W/2,it.y-W/2)<(t>=4?850:t===3?600:world.city?(t===2?260:0):380);
+function starterPatterns(){
+  const still=t=>world.tiers[t].filter(e=>!world.movers[e]),s0=still(0).length?still(0):world.tiers[0],s1=still(1).length?still(1):s0;
+  const put=(t,e,x,y)=>{const it=makeItem(t,x,y,e);delete it.mv;if(fits(x,y,it.r)){it.x=x;it.y=y;items.push(it)}}; // these stay put
+  const n=6,a0=rnd(0,Math.PI*2),shapes=['ring','grid','flower','ring','grid','flower'];
+  for(let k=0;k<n;k++){
+    const ang=a0+k*Math.PI*2/n,rad=k%2?265:165,cx=W/2+Math.cos(ang)*rad,cy=W/2+Math.sin(ang)*rad,t=k%3===2?1:0,lst=t?s1:s0,e=lst[k%lst.length],sh=shapes[k];
+    if(sh==='ring'){put(t,e,cx,cy);for(let i=0;i<8;i++){const q=i*Math.PI/4;put(t,e,cx+Math.cos(q)*52,cy+Math.sin(q)*52)}}
+    else if(sh==='grid'){for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)put(t,e,cx+i*40,cy+j*40)}
+    else{put(t,e,cx,cy);for(let i=0;i<6;i++){const q=i*Math.PI/3;put(t,e,cx+Math.cos(q)*44,cy+Math.sin(q)*44)}}
+  }
+  // a gently curving trail of snacks from the start toward the first sticker
+  const st=stickerItems[0];if(st){const dx=st.x-W/2,dy=st.y-W/2,L=Math.hypot(dx,dy)||1,e=s0[0];
+    for(let d=95;d<L-st.r-30;d+=52){const w=Math.sin(d/90)*18;put(0,e,W/2+dx/L*d-dy/L*w,W/2+dy/L*d+dx/L*w)}}
+}
 function startLevel(n){
   if(limitHit()){takeBreak();return}
   level=n;const L=levelDef(n);combo=0;lastEatT=0;idleSaid=0;
@@ -516,12 +530,12 @@ function startLevel(n){
     for(let i=0;i<n;i++){const it=makeItem(t,rnd(60,W-60),rnd(60,W-60));
       if(world.city&&tooClose(t,it))continue;
       if(world.city||placeItem(it,null)){if(tooClose(t,it)){if(it.trk)it.trk.z.n--;continue}items.push(it)}}}
-  // a cluster of easy snacks right around the starting spot
-  for(let i=0;i<70;i++){const it=makeItem(i%3?0:1,W/2,W/2);
-    if(world.city){if(it.road){it.road.line=NB/2-1+(Math.random()*3|0);it.road.along=W/2+rnd(-600,600);roadPos(it)}
-      else{const bx=NB/2-1+(Math.random()*2|0),by=NB/2-1+(Math.random()*2|0),m=RW+26+it.r;it.x=bx*B+rnd(m,B-m);it.y=by*B+rnd(m,B-m)} // in the blocks right around the start
-      items.push(it);continue}
-    for(let k=0;k<10;k++){const a=rnd(0,7),dd=rnd(140,650),x=W/2+Math.cos(a)*dd,y=W/2+Math.sin(a)*dd;if(fits(x,y,it.r)){it.x=x;it.y=y;it.home=zones[0];items.push(it);break}}}
+  // the opening area: easy snacks set out in neat patterns, plus a trail leading to the first sticker
+  if(world.city){for(let i=0;i<70;i++){const it=makeItem(i%3?0:1,W/2,W/2);
+    if(it.road){it.road.line=NB/2-1+(Math.random()*3|0);it.road.along=W/2+rnd(-600,600);roadPos(it)}
+    else{const bx=NB/2-1+(Math.random()*2|0),by=NB/2-1+(Math.random()*2|0),m=RW+26+it.r;it.x=bx*B+rnd(m,B-m);it.y=by*B+rnd(m,B-m)}
+    items.push(it)}}
+  else starterPatterns();
   {let mass=0;for(const it of items)if(!it.boss)mass+=it.r*it.r;KBASE=((BOSS_R*EAT)**2-START_R**2)/(FRAC*mass)}
   tierReached=R.filter((_,t)=>need(t)<START_R).length;
   cam={x:player.x,y:player.y,s:targetScale(START_R)};
@@ -651,7 +665,10 @@ function h2(a,b){let n=Math.imul(a,374761393)+Math.imul(b,668265263)|0;n=Math.im
 function drawGround(v){
   ctx.fillStyle=world.out;ctx.fillRect(v.l-10,v.t-10,v.r-v.l+20,v.b-v.t+20);
   ctx.fillStyle=world.bg;ctx.fillRect(0,0,W,W);
+  if(wkey!=='space'){const S=150,T=Math.max(0,v.t),Bo=Math.min(W,v.b);ctx.fillStyle=world.d1;ctx.globalAlpha=.45;
+    for(let x=Math.max(0,Math.floor(v.l/(S*2))*S*2);x<Math.min(W,v.r);x+=S*2)ctx.fillRect(x,T,Math.min(S,W-x),Bo-T);ctx.globalAlpha=1}
   drawZones(v);
+  if(wkey==='space'){
   const C=140;
   for(let cx=Math.max(0,Math.floor(v.l/C));cx<=Math.min(W/C,Math.ceil(v.r/C));cx++)
   for(let cy=Math.max(0,Math.floor(v.t/C));cy<=Math.min(W/C,Math.ceil(v.b/C));cy++){
@@ -671,6 +688,7 @@ function drawGround(v){
       if(c>.85){ctx.fillStyle=world.pud;ctx.beginPath();ctx.ellipse(cx*C+c*C*.5,cy*C+a*C,40,22,0,0,7);ctx.fill()}
       if(c<.18){ctx.strokeStyle=world.trk;ctx.lineWidth=10;ctx.setLineDash([14,12]);ctx.beginPath();ctx.moveTo(cx*C,cy*C+a*C);ctx.lineTo(cx*C+C,cy*C+b*C);ctx.stroke();ctx.setLineDash([])}
     }
+  }
   }
   if(world.city)drawRoads(v);
   ctx.strokeStyle=world.edge;ctx.lineWidth=24;ctx.setLineDash(wkey==='truck'?[50,30]:[]);ctx.strokeRect(-12,-12,W+24,W+24);ctx.setLineDash([]);
@@ -822,7 +840,7 @@ function draw(){
   for(const h of holes)if(h!==player&&!(h.dead>0))drawHole(ctx,h,BOT_SKINS[h.id],time);
   // soft white halo so he can always spot his own hole
   if(player.r>1){ctx.strokeStyle='rgba(255,255,255,'+(.55+.2*Math.sin(time*3))+')';ctx.lineWidth=Math.max(4,player.r*.05);ctx.beginPath();ctx.arc(player.x,player.y,player.r*1.26,0,7);ctx.stroke()}
-  const pp=player.pulse||0;drawHole(ctx,pp>0?{...player,r:player.r*(1+.09*Math.sin(pp*Math.PI))}:player,SKINS[skin],time); // little bounce on every gulp
+  drawHole(ctx,player,SKINS[skin],time);
   // all shadows in one go (they stay on the ground when things hop)
   ctx.fillStyle='rgba(0,0,0,.14)';ctx.beginPath();
   for(const it of items){if(it.fall)continue;const r=it.r;if(it.x+r<v.l||it.x-r>v.r||it.y+r<v.t||it.y-r>v.b)continue;ctx.moveTo(it.x+r*.8,it.y+r*.85);ctx.ellipse(it.x,it.y+r*.85,r*.8,r*.25,0,0,7)}
