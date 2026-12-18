@@ -169,6 +169,7 @@ let W=2400;
 const R=[12,19,28,42,62,90,130];
 const COUNTS=[150,110,60,40,26,16,9];
 // a hole swallows anything up to ~1.25x its own width (hole at least 80% of the item); holes eating holes still need to be bigger
+const BOT_MAX=46; // computer players never grow past medium, so they can't eat the big things
 const EAT=0.8, EAT_HOLE=1.1, FALL=.5, START_R=26, BOT_K=0.02;
 let BOSS_R=230, PACE=1, NB=6, TARGET=0;
 // growth is generous while small and gets stingier as the hole gets big
@@ -176,7 +177,7 @@ const KS=0.11, KE=0.0056;
 const prog=r=>Math.min(1,Math.max(0,(r-START_R)/(BOSS_R*EAT-START_R)));
 // growth is set per level from how much food the map starts with, so eating about half of it gets you to the final item;
 // it is generous while small and gets stingier as the hole gets big
-let KBASE=.05,FRAC=.67;
+let KBASE=.05,FRAC=.88;
 const growK=r=>{const p=prog(r);return KBASE*(1.5-Math.sqrt(p))*PACE**.5};
 const WORLDS={
   space:{bg:'#2a1b6b',out:'#170e40',edge:'#ff6fd8',boss:'🌞',icon:'⭐',
@@ -487,17 +488,19 @@ function makeBot(i,r){
   return{x,y,r,tr:r,color:BOT_COLORS[i],bot:true,look:0,sw:rnd(0,6),tx:x,ty:y,think:0,dead:0,eat:null,id:i};
 }
 
-let level=1,unlockedLv=1,lastFill=-1,respawnT=0,SMALL_TARGET=0,stickerItems=[];
+let combo=0,lastEatT=0,idleSaid=0,level=1,unlockedLv=1,lastFill=-1,respawnT=0,SMALL_TARGET=0,stickerItems=[];
 try{unlockedLv=Math.max(1,+localStorage.getItem('gh-level')||1)}catch(e){}
+// nothing too big right around the starting spot, so the first minute is all things he can eat
+const tooClose=(t,it)=>!it.trk&&Math.hypot(it.x-W/2,it.y-W/2)<(t>=4?850:t===3?600:t===2?260:0);
 function startLevel(n){
   if(limitHit()){takeBreak();return}
-  level=n;const L=levelDef(n);
+  level=n;const L=levelDef(n);combo=0;lastEatT=0;idleSaid=0;
   W=L.W;BOSS_R=L.boss;PACE=L.pace;NB=Math.round(W/B);
   audio();wkey=L.w;world=buildWorld(L);items=[];parts=[];prizes=[];won=false;time=0;lastFill=-1;
   for(const t of world.tiers)for(const e of t)spr(e);spr(world.boss); // draw sprites now, not mid-game
   player={x:W/2,y:W/2,r:START_R,tr:START_R,bot:false,look:0,sw:0};
   holes=[player];
-  for(let i=0;i<L.bots;i++)holes.push(makeBot(i,i<2?rnd(15,20):rnd(30,40)));
+  for(let i=0;i<L.bots;i++)holes.push(makeBot(i,i<2?rnd(16,21):rnd(26,34)));
   const sc=(W/2400)**2;TARGET=0;
   if(!world.city)genZones();else{zones=[];paths=[]}
   const bm=BOSS_R+100,minD=Math.min(750,W*.3);let bx,by,tries=0;do{bx=rnd(bm,W-bm);by=rnd(bm,W-bm);if(world.city){bx=Math.min(NB-1,Math.max(0,Math.round((bx-200)/B)))*B+200;by=Math.min(NB-1,Math.max(0,Math.round((by-200)/B)))*B+200}}while((Math.hypot(bx-W/2,by-W/2)<minD||zones.some(z=>ZK(z).water&&Math.hypot(z.x-bx,z.y-by)<z.r+BOSS_R*.6))&&++tries<300);
@@ -505,17 +508,19 @@ function startLevel(n){
   SMALL_TARGET=Math.round((COUNTS[0]+COUNTS[1]+COUNTS[2])*sc*.6);respawnT=0;
   // up to 3 glowing stickers to find: a small one near the start, a medium one, and a bigger one further out
   stickerItems=[];
-  for(let i=0;i<3&&earned+i<TOTAL;i++){const it={x:-1,y:-1,r:[22,42,66][i],e:stickerAt(earned+i),t:i,wob:0,fall:null,st:true,ph:i*2.1,got:false},d0=[380,720,1050][i]*Math.min(1,W/2400);
+  for(let i=0;i<3&&earned+i<TOTAL;i++){const it={x:-1,y:-1,r:[22,42,66][i],e:stickerAt(earned+i),t:i,wob:0,fall:null,st:true,ph:i*2.1,got:false},d0=[260,600,1000][i]*Math.min(1,W/2400);
     for(let k=0;k<60&&it.x<0;k++){const a=rnd(0,7),dd=d0*rnd(.85,1.25),x=W/2+Math.cos(a)*dd,y=W/2+Math.sin(a)*dd;if(fits(x,y,it.r*1.7))[it.x,it.y]=[x,y]}
     if(it.x<0){it.x=W/2+d0*.7;it.y=W/2}
     items.push(it);stickerItems.push(it)}
   for(let t=COUNTS.length-1;t>=0;t--){const n=Math.round(COUNTS[t]*sc);TARGET+=n;
     for(let i=0;i<n;i++){const it=makeItem(t,rnd(60,W-60),rnd(60,W-60));
-      if(t>=2&&!it.trk&&Math.hypot(it.x-W/2,it.y-W/2)<260&&world.city)continue;
-      if(world.city||placeItem(it,null)){if(t>=2&&!it.trk&&Math.hypot(it.x-W/2,it.y-W/2)<260){if(it.trk)it.trk.z.n--;continue}items.push(it)}}}
+      if(world.city&&tooClose(t,it))continue;
+      if(world.city||placeItem(it,null)){if(tooClose(t,it)){if(it.trk)it.trk.z.n--;continue}items.push(it)}}}
   // a cluster of easy snacks right around the starting spot
-  for(let i=0;i<45;i++){const it=makeItem(i%3?0:1,W/2,W/2);
-    if(world.city){if(it.road){it.road.line=NB/2-1+(Math.random()*3|0);it.road.along=W/2+rnd(-600,600);roadPos(it)}items.push(it);continue}
+  for(let i=0;i<70;i++){const it=makeItem(i%3?0:1,W/2,W/2);
+    if(world.city){if(it.road){it.road.line=NB/2-1+(Math.random()*3|0);it.road.along=W/2+rnd(-600,600);roadPos(it)}
+      else{const bx=NB/2-1+(Math.random()*2|0),by=NB/2-1+(Math.random()*2|0),m=RW+26+it.r;it.x=bx*B+rnd(m,B-m);it.y=by*B+rnd(m,B-m)} // in the blocks right around the start
+      items.push(it);continue}
     for(let k=0;k<10;k++){const a=rnd(0,7),dd=rnd(140,650),x=W/2+Math.cos(a)*dd,y=W/2+Math.sin(a)*dd;if(fits(x,y,it.r)){it.x=x;it.y=y;it.home=zones[0];items.push(it);break}}}
   {let mass=0;for(const it of items)if(!it.boss)mass+=it.r*it.r;KBASE=((BOSS_R*EAT)**2-START_R**2)/(FRAC*mass)}
   tierReached=R.filter((_,t)=>need(t)<START_R).length;
@@ -525,11 +530,21 @@ function startLevel(n){
   $('menu').classList.add('hide');$('win').classList.add('hide');$('hud').classList.remove('hide');$('snd').classList.remove('hide');$('mus').classList.remove('hide');
   state='play';musicOff();setMusic(L,n);musicOn();showLevel(n);
 }
-function showLevel(n){if(n>1&&n%12===1)setTimeout(()=>{pop('📗');say('New levels and a new sticker book!')},2600);const el=$('lvl');el.textContent=WICON[wkey]+' Level '+n;el.classList.remove('go');void el.offsetWidth;el.classList.add('go');setTimeout(()=>say('Level '+n),350)}
+function showLevel(n){if(n>1&&n%12===1)setTimeout(()=>{pop('📗');say('New levels and a new sticker book!')},2600);const el=$('lvl');el.textContent=WICON[wkey]+' Level '+n;el.classList.remove('go');void el.offsetWidth;el.classList.add('go');setTimeout(()=>say('Level '+n+'! Let\'s eat!'),350)}
 function goMenu(){if(bookOpen)closeBook();renderMenu();state='menu';musicOff();$('menu').classList.remove('hide');$('hud').classList.add('hide');$('snd').classList.add('hide');$('mus').classList.add('hide');$('win').classList.add('hide');$('break').classList.add('hide')}
 
 function pop(e){const p=$('pop');p.textContent=e;p.classList.remove('go');void p.offsetWidth;p.classList.add('go')}
 function renderPrizes(){$('prizes').innerHTML=stickerItems.slice().sort((a,b)=>a.r-b.r).map(s=>'<span class="'+(s.got?'got':'todo')+'">'+s.e+'</span>').join('')}
+function onPlayerEat(){
+  player.pulse=1;combo=time-lastEatT<1.6?combo+1:1;lastEatT=time;
+  if(combo%5===0){ // a streak: a little party and a growth boost (biggest while small)
+    const[sx,sy]=toScreen(player.x,player.y);burst(sx,sy,24+Math.min(combo,30),.6);
+    [784,988,1175,1568].slice(0,2+Math.min(2,combo/10|0)).forEach((f,i)=>tone(f,f,.1,'triangle',.13,i*.06));
+    pop(['⭐','🌟','✨','💥','🎉'][Math.min(4,(combo/5|0)-1)]);
+    if(combo%10===0)say(pick(['Yummy!','Wow!','Keep going!','So big!','Gobble gobble!']));
+    player.tr*=1+.035*(1-prog(player.r));
+  }
+}
 function gotSticker(it){
   const e=earnSticker();if(!e)return;it.got=true;it.e=e;
   stickerItems.filter(s=>!s.got).sort((a,b)=>a.r-b.r).forEach((s,i)=>s.e=stickerAt(earned+i)); // the next ones stay in book order
@@ -569,27 +584,34 @@ function update(dt){
   // bots
   for(const b of holes){if(!b.bot)continue;
     if(b.eat){b.eat.t+=dt;const e=Math.min(1,b.eat.t/.4);b.x=b.eat.x0+(player.x-b.eat.x0)*e*e;b.y=b.eat.y0+(player.y-b.eat.y0)*e*e;b.r=b.eat.r0*(1-e);if(e>=1){b.eat=null;b.dead=3.5;b.r=b.tr=0}continue}
-    if(b.dead>0){b.dead-=dt;if(b.dead<=0){const nb=makeBot(b.id,Math.max(18,Math.min(200,player.r*(prog(player.r)<.5?rnd(.5,1):rnd(.75,1.3)))));Object.assign(b,nb)}continue}
+    if(b.dead>0){b.dead-=dt;if(b.dead<=0){const nb=makeBot(b.id,Math.max(16,Math.min(BOT_MAX-4,player.r*rnd(.45,.85))));Object.assign(b,nb)}continue}
     b.think-=dt;const close=dist(b,player)<Math.max(450,player.r*4);
     const scared=close&&player.r>b.r*EAT_HOLE;
     if(b.think<=0||scared){b.think=rnd(.4,.9);
       if(scared){const d=dist(b,player)||1;b.tx=b.x+(b.x-player.x)/d*400;b.ty=b.y+(b.y-player.y)/d*400}
-      else{let best=null,bd=650;for(const it of items){if(it.fall||it.boss||it.st||it.r*EAT>=b.r)continue;const d=dist(it,b);if(d<bd){bd=d;best=it}}
+      else{let best=null,bd=650;for(const it of items){if(it.fall||it.boss||it.st||it.t>=4||it.r*EAT>=b.r)continue;const d=dist(it,b);if(d<bd){bd=d;best=it}}
         if(best){b.tx=best.x;b.ty=best.y}else if(Math.hypot(b.tx-b.x,b.ty-b.y)<20){b.tx=rnd(100,W-100);b.ty=rnd(100,W-100)}}
     }
     moveToward(b,b.tx,b.ty,speedFor(b.r)*(scared?.6+.25*prog(player.r):.55),dt);
-    b.tr=Math.min(b.tr,Math.max(40,player.r*1.25));
+    b.tr=Math.min(b.tr,BOT_MAX,Math.max(30,player.r*1.1));
   }
   moveItems(dt);
+  player.pulse=Math.max(0,(player.pulse||0)-dt*4);
+  // gentle magnet: things he can eat that are close get pulled into the hole, strongest while he's small
+  if(!won){const pg=prog(player.r),mr=player.r*(2-.7*pg),pull=player.r*(2.8-1.6*pg);
+    for(const it of items){if(it.fall||it.boss||it.road||it.trk||!(it.r*EAT<player.r))continue;const dx=player.x-it.x,dy=player.y-it.y;
+      if(Math.abs(dx)>mr||Math.abs(dy)>mr)continue;const d=Math.hypot(dx,dy);if(d>1&&d<mr){const m=pull*(1-d/mr)*dt;it.x+=dx/d*m;it.y+=dy/d*m}}}
+  // if he hasn't eaten anything for a bit, a friendly nudge
+  if(!won&&time-lastEatT>6&&time-idleSaid>18){idleSaid=time;say(pick(['Find something to eat!','Look for little snacks!','Follow the arrow!']))}
   // eating items
   for(const it of items){
     if(it.fall){it.fall.t+=dt;continue}
     it.wob*=Math.pow(.004,dt);
     for(const h of holes){
-      if(h.r<=0||h.eat||h.dead>0)continue;if(h.bot&&(it.boss||it.st))continue;
+      if(h.r<=0||h.eat||h.dead>0)continue;if(h.bot&&(it.boss||it.st||it.t>=4))continue;
       const d=Math.hypot(it.x-h.x,it.y-h.y);
       if(it.r*EAT<h.r){
-        if(d<h.r*.9){it.fall={h,t:0,x0:it.x,y0:it.y,spin:rnd(-1.5,1.5)};h.tr=Math.sqrt(h.tr*h.tr+(h.bot?BOT_K:growK(h.r))*it.r*it.r);if(!h.bot){gulp(it.r);if(it.st)gotSticker(it)}break}
+        if(d<h.r*.9){it.fall={h,t:0,x0:it.x,y0:it.y,spin:rnd(-1.5,1.5)};h.tr=Math.sqrt(h.tr*h.tr+(h.bot?BOT_K:growK(h.r))*it.r*it.r);if(!h.bot){gulp(it.r);onPlayerEat();if(it.st)gotSticker(it)}break}
       }else if(!h.bot&&d<h.r+it.r*.55){if(it.wob<.3)bump();it.wob=1}
     }
   }
@@ -765,6 +787,15 @@ function drawArrow(){
   const s=Math.max(26,player.r*.28);ctx.fillStyle='#fff';ctx.strokeStyle='#ff5fa2';ctx.lineWidth=s*.18;ctx.lineJoin='round';
   ctx.beginPath();ctx.moveTo(s,0);ctx.lineTo(-s*.6,-s*.75);ctx.lineTo(-s*.6,s*.75);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore();
 }
+function drawFoodArrow(){ // after 4 seconds without eating, a green arrow points to the nearest thing he can eat
+  if(won||time-lastEatT<4)return;let best=null,bd=1e9;
+  for(const it of items){if(it.fall||it.boss||!(it.r*EAT<player.r))continue;const d=dist(it,player);if(d<bd){bd=d;best=it}}
+  if(!best||bd<player.r*1.2)return;
+  const a=Math.atan2(best.y-player.y,best.x-player.x),r=player.r*1.5+Math.sin(time*9)*8,z=Math.max(26,player.r*.3);
+  ctx.save();ctx.translate(player.x+Math.cos(a)*r,player.y+Math.sin(a)*r);ctx.rotate(a);
+  ctx.fillStyle='#3ddc84';ctx.strokeStyle='#fff';ctx.lineWidth=z*.22;ctx.lineJoin='round';
+  ctx.beginPath();ctx.moveTo(z,0);ctx.lineTo(-z*.6,-z*.72);ctx.lineTo(-z*.6,z*.72);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore();
+}
 function drawStickerArrow(v){
   if(won)return;let best=null,bd=1e9;
   for(const s of stickerItems){if(s.got||s.fall||!(s.r*EAT<player.r))continue;if(s.x>v.l&&s.x<v.r&&s.y>v.t&&s.y<v.b)return;const d=dist(s,player);if(d<bd){bd=d;best=s}}
@@ -791,7 +822,7 @@ function draw(){
   for(const h of holes)if(h!==player&&!(h.dead>0))drawHole(ctx,h,BOT_SKINS[h.id],time);
   // soft white halo so he can always spot his own hole
   if(player.r>1){ctx.strokeStyle='rgba(255,255,255,'+(.55+.2*Math.sin(time*3))+')';ctx.lineWidth=Math.max(4,player.r*.05);ctx.beginPath();ctx.arc(player.x,player.y,player.r*1.26,0,7);ctx.stroke()}
-  drawHole(ctx,player,SKINS[skin],time);
+  const pp=player.pulse||0;drawHole(ctx,pp>0?{...player,r:player.r*(1+.09*Math.sin(pp*Math.PI))}:player,SKINS[skin],time); // little bounce on every gulp
   // all shadows in one go (they stay on the ground when things hop)
   ctx.fillStyle='rgba(0,0,0,.14)';ctx.beginPath();
   for(const it of items){if(it.fall)continue;const r=it.r;if(it.x+r<v.l||it.x-r>v.r||it.y+r<v.t||it.y-r>v.b)continue;ctx.moveTo(it.x+r*.8,it.y+r*.85);ctx.ellipse(it.x,it.y+r*.85,r*.8,r*.25,0,0,7)}
@@ -807,7 +838,7 @@ function draw(){
     for(let k=0;k<4;k++){const a=time*1.6+k*1.571+s.ph,rr=s.r*(1.6+.15*Math.sin(time*4+k))+8,x=s.x+Math.cos(a)*rr,y=s.y+Math.sin(a)*rr,z=Math.max(7,s.r*(.24+.1*Math.sin(time*7+k*2)));
       ctx.fillStyle=k%2?'#fff':'#ffe14d';ctx.beginPath();ctx.moveTo(x,y-z);ctx.lineTo(x+z*.28,y-z*.28);ctx.lineTo(x+z,y);ctx.lineTo(x+z*.28,y+z*.28);ctx.lineTo(x,y+z);ctx.lineTo(x-z*.28,y+z*.28);ctx.lineTo(x-z,y);ctx.lineTo(x-z*.28,y-z*.28);ctx.closePath();ctx.fill()}}
   for(const it of items)if(it.fall)drawFall(it,v);
-  drawArrow();drawBotArrow(v);drawStickerArrow(v);
+  drawArrow();drawBotArrow(v);drawStickerArrow(v);drawFoodArrow();
   ctx.setTransform(dpr,0,0,dpr,0,0);
   for(const p of parts){const c=Math.cos(p.rot)*dpr,sn=Math.sin(p.rot)*dpr;ctx.setTransform(c,sn,-sn,c,p.x*dpr,p.y*dpr);ctx.globalAlpha=Math.min(1,p.life*2);ctx.fillStyle=p.c;ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h)}
   ctx.globalAlpha=1;ctx.setTransform(dpr,0,0,dpr,0,0);
