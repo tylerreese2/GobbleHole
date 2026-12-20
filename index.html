@@ -105,6 +105,10 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 .stk{position:absolute;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.2),0 0 0 3px #fff;display:grid;place-items:center;font-size:84px;line-height:1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;transform:rotate(var(--r,0deg));touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
 .stk.lift{transform:rotate(var(--r,0deg)) scale(1.1);box-shadow:0 10px 18px rgba(0,0,0,.25),0 0 0 3px #fff}
 .stk.new{animation:glow 1s ease-in-out infinite}
+.ghost{position:absolute;width:110px;height:110px;margin:-55px 0 0 -55px;box-sizing:border-box;border:5px dashed #ff5fa2;border-radius:50%;display:grid;place-items:center;font-size:84px;line-height:1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;pointer-events:none;z-index:-1;animation:gpulse 1.2s ease-in-out infinite}
+.ghost span{filter:brightness(0);opacity:.15}
+@keyframes gpulse{0%,100%{box-shadow:0 0 6px 0 rgba(255,95,162,.35)}50%{box-shadow:0 0 22px 8px rgba(255,95,162,.7)}}
+.stk.snap{transition:left .25s ease-out,top .25s ease-out}
 @keyframes glow{50%{box-shadow:0 3px 8px rgba(0,0,0,.2),0 0 0 14px rgba(255,95,162,.35)}}
 .stk.pop{animation:spop .7s ease-out}
 @keyframes spop{0%{transform:rotate(var(--r,0deg)) scale(1.5)}40%{transform:rotate(var(--r,0deg)) scale(.85)}70%{transform:rotate(var(--r,0deg)) scale(1.1)}100%{transform:rotate(var(--r,0deg)) scale(1)}}
@@ -943,41 +947,52 @@ function fitAll(animate){
 }
 function addStk(o,cls){const el=document.createElement('div');el.className='stk'+(cls?' '+cls:'');el.textContent=o.e;el._o=o;el.style.left=o.x+'px';el.style.top=o.y+'px';el.style.setProperty('--r',o.r+'deg');bInner.appendChild(el);return el}
 function renderBoard(){bInner.innerHTML='';board.forEach(o=>addStk(o))}
+function killGhost(){if(pend&&pend.ghost){pend.ghost.remove();pend.ghost=null}bInner.querySelectorAll('.ghost').forEach(n=>n.remove())}
+function nextSpot(){for(let i=0;i<500;i++){const x=(i%5)*150,y=Math.floor(i/5)*150;if(!board.some(o=>Math.hypot(o.x-x,o.y-y)<75))return{x,y}}return{x:0,y:0}}
 function showBookButtons(on){['bkAll','bkClose'].forEach(id=>$(id).classList.toggle('hide',!on))}
 function scr(o){return{x:tx+o.x*zm,y:ty+o.y*zm}}
 function openBook(done,browse){ // browse = just look, no placing
-  const g=++bkGen;stopHint();pend=null;bookOpen=true;bkDone=done||null;bookEl.classList.remove('hide');renderBoard();
-  if(placed<earned&&!browse){showBookButtons(false);fitAll(false);say('Put your sticker anywhere you like!');setTimeout(()=>{if(g===bkGen)nextPending(g)},900)}
+  const g=++bkGen;stopHint();killGhost();pend=null;bookOpen=true;bkDone=done||null;bookEl.classList.remove('hide');renderBoard();
+  if(placed<earned&&!browse){showBookButtons(false);fitAll(false);setTimeout(()=>{if(g===bkGen)nextPending(g,true)},900)}
   else{showBookButtons(true);fitAll(false)}
 }
-function closeBook(){bkGen++;stopHint();pend=null;bookOpen=false;bookEl.classList.add('hide');if(bkDone){const d=bkDone;bkDone=null;d()}else renderMenu()}
-function nextPending(g){
+function closeBook(){bkGen++;stopHint();killGhost();pend=null;bookOpen=false;bookEl.classList.add('hide');if(bkDone){const d=bkDone;bkDone=null;d()}else renderMenu()}
+function nextPending(g,first){
   if(g!==bkGen||!bookOpen)return;
   if(placed>=earned){setTimeout(()=>{if(g!==bkGen||!bookOpen)return;if(bkDone){bookOpen=false;const d=bkDone;bkDone=null;d()}else showBookButtons(true)},1200);return}
-  const last=board.length?board[board.length-1]:{x:0,y:0};let sp=null;
-  for(let k=0;k<80&&!sp;k++){const a=k*2.4,d=150+k*12,x=last.x+Math.cos(a)*d,y=last.y+Math.sin(a)*d;
-    if(!board.some(o=>Math.hypot(o.x-x,o.y-y)<125))sp={x,y}}
-  if(!sp)sp={x:last.x+150,y:last.y};
-  const o={e:stickerAt(placed),x:Math.round(sp.x),y:Math.round(sp.y),r:Math.round(rnd(-10,10))};
-  pend={o,el:addStk(o,'new'),g};pend.el.style.zIndex=++zTop+1000;
-  lookAt(o.x,o.y,1.15,true);tone(500,800,.12,'triangle',.12);startHint();
+  killGhost();
+  const sp=nextSpot(),e=stickerAt(placed);
+  const offs=[[0,230],[150,230],[-150,230],[0,300],[0,-230],[300,230]];
+  let pos=null;for(const f of offs){const x=sp.x+f[0],y=sp.y+f[1];if(!board.some(o=>Math.hypot(o.x-x,o.y-y)<120)){pos={x,y};break}}
+  if(!pos)pos={x:sp.x,y:sp.y+230};
+  const gh=document.createElement('div');gh.className='ghost';const gs=document.createElement('span');gs.textContent=e;gh.appendChild(gs);
+  gh.style.left=sp.x+'px';gh.style.top=sp.y+'px';bInner.appendChild(gh);
+  const o={e,x:pos.x,y:pos.y,r:Math.round(rnd(-10,10))};
+  pend={o,el:addStk(o,'new'),g,spot:sp,ghost:gh};pend.el.style.zIndex=++zTop+1000;
+  lookAt((sp.x+o.x)/2,(sp.y+o.y)/2,1.05,true);tone(500,800,.12,'triangle',.12);startHint();
+  if(first)say('Put it in the circle!');
 }
-function placePending(){
-  const p=pend;if(!p)return;pend=null;stopHint();const g=p.g,el=p.el,o=p.o;
+function placePending(forceSnap){
+  const p=pend;if(!p)return;pend=null;stopHint(true);const g=p.g,el=p.el,o=p.o;
+  const snap=forceSnap||Math.hypot(o.x-p.spot.x,o.y-p.spot.y)<90;
+  if(p.ghost)p.ghost.remove();bInner.querySelectorAll('.ghost').forEach(n=>n.remove());
+  if(snap){o.x=p.spot.x;o.y=p.spot.y;el.classList.add('snap');el.style.left=o.x+'px';el.style.top=o.y+'px';setTimeout(()=>el.classList.remove('snap'),400)}
   el.classList.remove('new');el.classList.add('pop');setTimeout(()=>el.classList.remove('pop'),700);
   board.push(o);placed=board.length;saveBoard();saveStickers();
-  const s=scr(o);sparkle(s.x,s.y);prizeSnd();say(pick(CHEERS));
+  const s=scr(o);sparkle(s.x,s.y);prizeSnd();
+  if(snap){sparkle(s.x,s.y);say(pick(['Perfect!','Great job!','You did it!']))}else say(pick(CHEERS));
   setTimeout(()=>{if(g===bkGen&&bookOpen)fitAll(true)},700);
-  setTimeout(()=>nextPending(g),2300);
+  setTimeout(()=>nextPending(g),2200);
 }
-function startHint(){stopHint();hintT=setTimeout(()=>{if(!pend)return;const s=scr(pend.o),dx=s.x<innerWidth/2?120:-120,b={x:s.x+dx,y:s.y-40};
-  hintAnim=$('hand').animate([{transform:'translate('+s.x+'px,'+s.y+'px)',opacity:0},{transform:'translate('+s.x+'px,'+s.y+'px)',opacity:1,offset:.15},{transform:'translate('+b.x+'px,'+b.y+'px)',opacity:1,offset:.6},{transform:'translate('+s.x+'px,'+s.y+'px)',opacity:1,offset:.85},{transform:'translate('+s.x+'px,'+s.y+'px)',opacity:0}],{duration:2200,iterations:Infinity})},2500)}
-function stopHint(){clearTimeout(hintT);if(hintAnim){hintAnim.cancel();hintAnim=null}}
+function startHint(){stopHint(true);hintT=setTimeout(()=>{if(!pend)return;const s=scr(pend.o),b=scr(pend.spot);
+  const T=q=>'translate('+q.x+'px,'+q.y+'px)';
+  hintAnim=$('hand').animate([{transform:T(s),opacity:0},{transform:T(s),opacity:1,offset:.15},{transform:T(b),opacity:1,offset:.7},{transform:T(b),opacity:1,offset:.85},{transform:T(b),opacity:0}],{duration:2200,iterations:Infinity})},2500)}
+function stopHint(keep){clearTimeout(hintT);if(hintAnim){hintAnim.cancel();hintAnim=null}if(!keep)killGhost()}
 function sparkle(x,y){for(let i=0;i<10;i++){const el=document.createElement('div');el.className='spark';el.textContent=i%2?'✨':'⭐';el.style.left=x-17+'px';el.style.top=y-17+'px';document.body.appendChild(el);
   const a=i*.628,d=90+Math.random()*60;el.animate([{transform:'translate(0,0) scale(.4)',opacity:1},{transform:'translate('+Math.cos(a)*d+'px,'+Math.sin(a)*d+'px) scale(1.1)',opacity:0}],{duration:800,easing:'ease-out'}).onfinish=()=>el.remove()}}
 const pts=new Map();let gest=null;
 function endStk(commit){const g=gest;gest=null;if(!g||g.k!=='stk')return;g.el.classList.remove('lift');
-  if(pend&&g.el===pend.el){if(commit)placePending();return}
+  if(pend&&g.el===pend.el){if(commit)placePending(!g.moved);return}
   if(g.moved)saveBoard()}
 bookEl.addEventListener('pointerdown',e=>{
   if(e.target.closest('.rb'))return;audio();pts.set(e.pointerId,{x:e.clientX,y:e.clientY});try{bookEl.setPointerCapture(e.pointerId)}catch(_){}
@@ -986,7 +1001,7 @@ bookEl.addEventListener('pointerdown',e=>{
     gest={k:'pinch',d0:Math.hypot(a.x-b.x,a.y-b.y)||1,z0:zm,wx:(mx-tx)/zm,wy:(my-ty)/zm}}
   else if(pts.size===1){const el=e.target.closest('.stk');
     if(el&&(!pend||el===pend.el)){const o=el._o;gest={k:'stk',el,o,gx:o.x-(e.clientX-tx)/zm,gy:o.y-(e.clientY-ty)/zm,sx:e.clientX,sy:e.clientY,moved:false};
-      el.classList.add('lift');el.style.zIndex=++zTop+(pend&&el===pend.el?1000:0);if(pend&&el===pend.el)stopHint();tone(600,900,.08,'sine',.12)}
+      el.classList.add('lift');el.style.zIndex=++zTop+(pend&&el===pend.el?1000:0);if(pend&&el===pend.el)stopHint(true);tone(600,900,.08,'sine',.12)}
     else gest={k:'pan',sx:e.clientX,sy:e.clientY,tx0:tx,ty0:ty}}
 });
 bookEl.addEventListener('pointermove',e=>{
